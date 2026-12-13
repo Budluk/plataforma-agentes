@@ -19,7 +19,7 @@ O MVP está funcional de ponta a ponta:
 - visualização de arquivos e log de build;
 - catálogo de Skills, Integrações e Provedores.
 
-Testado através do FreeLLMAPI com `gpt-oss-120b` (OVH keyless) e fallback para `qwen3.8-27b`/`qwen3.5-397b`: geração inicial, build, preview, criação/edição/exclusão de notas, busca, favoritos, troca de tema e correção de CSS por chat.
+Testado através do FreeLLMAPI com `gpt-oss-120b` e fallback para `qwen3.8-27b`/`qwen3.5-397b`: geração inicial, build, preview, criação/edição/exclusão de notas, busca, favoritos, troca de tema e correção de CSS por chat.
 
 ## Requisitos
 
@@ -46,7 +46,7 @@ O script valida a porta `3001`, inicia o gateway em segundo plano, espera o `/ap
 FREELLMAPI_BASE_URL=http://127.0.0.1:3001/v1
 FREELLMAPI_API_KEY=freellmapi-...
 FREELLMAPI_MODEL=gpt-oss-120b
-FREELLMAPI_FALLBACK_MODELS=qwen3.8-27b,qwen3.5-397b,nvidia/nemotron-3-ultra-550b-a55b:free
+FREELLMAPI_FALLBACK_MODELS=qwen3.8-27b,qwen3.5-397b,nvidia/nemotron-3-ultra-550b-a55b:free,auto
 ```
 
 3. Inicie o CloneStudio:
@@ -58,7 +58,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 4. Abra `http://127.0.0.1:8787`.
 
-O painel usa a porta `8787`; o preview dos apps gerados usa `8788`, em uma origem separada. Na primeira geração, o servidor instala as dependências fixas do template (React 19, Vite 8, TypeScript 5.9, lucide-react, framer-motion, recharts e clsx). Isso pode levar alguns minutos; depois o `package.json` do template é sincronizado automaticamente e os builds seguintes reaproveitam o `node_modules` por junction.
+O painel usa a porta `8787`; o preview dos apps gerados usa `8788`, em uma origem separada. Na primeira geração, o servidor instala as dependências fixas do template (React 19, Vite 8, TypeScript 5.9, lucide-react, framer-motion, recharts e clsx). Isso pode levar vários minutos; em máquina lenta o build a frio pode passar de 4 min, por isso o padrão de `BUILD_TIMEOUT_MS` é `600000` (10 min). Depois o `package.json` do template é sincronizado automaticamente e os builds seguintes reaproveitam o `node_modules` por junction.
 
 ## Desempenho
 
@@ -182,6 +182,8 @@ O `npm.cmd run test:browser` é separado porque abre o Edge headless. Ele sobe u
 ## Configuração de provedores
 
 O roteador tenta os provedores na ordem de `AI_PROVIDER_ORDER`, ignorando os que não têm URL. Cada provedor usa `*_BASE_URL`, `*_API_KEY` e `*_MODEL`. Para adicionar outro provedor OpenAI-compatible, edite `server/providers.mjs` ou use um dos quatro adaptadores existentes.
+
+No FreeLLMAPI, a `FREELLMAPI_API_KEY` é obrigatória: sem a unified key o `/v1` responde 401. Os modelos aceitos são os de `GET /v1/models` (IDs por provedor, IDs de grupo como `gpt-oss-120b` ou `auto`). Quando um modelo falha, o CloneStudio tenta o próximo da lista e, por fim, `auto`. A resposta do gateway traz `X-Routed-Via`; o CloneStudio guarda esse valor no resultado e no campo `routedVia` da auditoria (`model_response` e respostas rejeitadas), sem registrar prompt ou resposta bruta.
 
 ## Configuração do Context7
 

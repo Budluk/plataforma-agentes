@@ -52,7 +52,7 @@ test('rejectionFields guarda metadados sem a resposta bruta', () => {
   const text = 'JSON invalido com sk-' + 'c'.repeat(24);
   const fields = audit.rejectionFields(
     'resposta rejeitada',
-    { text, provider: 'freellmapi', model: 'modelo' },
+    { text, provider: 'freellmapi', model: 'modelo', routedVia: 'groq/openai/gpt-oss-120b' },
     new Error(`falha: Bearer zzzzzzzz11111111`),
     'v1',
   );
@@ -60,6 +60,7 @@ test('rejectionFields guarda metadados sem a resposta bruta', () => {
   assert.equal(fields.sha256, audit.hashText(text));
   assert.equal(fields.provider, 'freellmapi');
   assert.equal(fields.model, 'modelo');
+  assert.equal(fields.routedVia, 'groq/openai/gpt-oss-120b');
   assert.equal(fields.promptVersion, 'v1');
   assert.ok(!JSON.stringify(fields).includes(text));
   assert.ok(!JSON.stringify(fields).includes('zzzzzzzz11111111'));

@@ -122,8 +122,26 @@ test('callChat usa o primeiro provedor e envia modelo, chave e parâmetros', asy
   assert.equal(result.provider, 'freellmapi');
   assert.equal(result.providerLabel, 'FreeLLMAPI');
   assert.equal(result.model, 'alpha-2026');
+  assert.equal(result.routedVia, null, 'sem X-Routed-Via o campo fica nulo');
   assert.deepEqual(result.usage, { prompt_tokens: 10, completion_tokens: 5 });
   assert.equal(typeof result.elapsedMs, 'number');
+});
+
+test('callChat expõe o provedor real via X-Routed-Via', async () => {
+  const { fetchImpl } = mockFetch({
+    [FREELMAPI_CHAT]: () =>
+      new Response(JSON.stringify(chatPayload('resposta', 'alpha')), {
+        status: 200,
+        headers: {
+          'content-type': 'application/json',
+          'x-routed-via': '  openrouter/openai/gpt-oss-120b  ',
+        },
+      }),
+  });
+
+  const result = await providers.callChat([{ role: 'user', content: 'Oi' }], { fetchImpl });
+
+  assert.equal(result.routedVia, 'openrouter/openai/gpt-oss-120b');
 });
 
 test('callChat tenta os modelos de fallback antes de trocar de provedor', async () => {

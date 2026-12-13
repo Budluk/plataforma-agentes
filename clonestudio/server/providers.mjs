@@ -112,6 +112,13 @@ function endpoint(provider, suffix) {
   return new URL(suffix, base);
 }
 
+function cleanHeader(value) {
+  return String(value || '')
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim()
+    .slice(0, 200);
+}
+
 function extractContent(message) {
   if (!message) return '';
   if (typeof message.content === 'string') return message.content;
@@ -181,6 +188,8 @@ async function requestProvider(provider, messages, options) {
       provider: provider.id,
       providerLabel: provider.label,
       model: payload.model || options.model || provider.model || 'desconhecido',
+      // Header do FreeLLMAPI: mostra qual provedor/modelo realmente atendeu.
+      routedVia: cleanHeader(response.headers?.get?.('x-routed-via')) || null,
       usage: payload.usage || null,
       elapsedMs: Date.now() - startedAt,
     };

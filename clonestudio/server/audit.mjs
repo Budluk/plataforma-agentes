@@ -107,6 +107,7 @@ export function rejectionFields(label, result = {}, error, promptVersion = '') {
     promptVersion,
     provider: result?.provider || null,
     model: result?.model || null,
+    routedVia: result?.routedVia || null,
     chars: text.length,
     sha256: hashText(text),
     reason: scrub(String(error?.message || '').slice(0, 500)),

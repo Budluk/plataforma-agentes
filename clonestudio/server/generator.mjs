@@ -32,7 +32,7 @@ let templateInstall = null;
 let activeBuilds = 0;
 
 const GENERATION_TIMEOUT = Number(process.env.AI_GENERATION_TIMEOUT_MS || 300000);
-const BUILD_TIMEOUT = Number(process.env.BUILD_TIMEOUT_MS || 240000);
+const BUILD_TIMEOUT = Number(process.env.BUILD_TIMEOUT_MS || 600000);
 const BUILD_HEAP_MB = Math.max(128, Number(process.env.CLONESTUDIO_BUILD_HEAP_MB || 512));
 const MAX_TOKENS = Number(process.env.AI_CODEGEN_MAX_TOKENS || 12000);
 
@@ -286,6 +286,7 @@ async function requestModel(
         promptChars,
         provider: result.provider,
         model: result.model,
+        routedVia: result.routedVia || null,
         responseChars: String(result.text || '').length,
         responseSha256: hashText(result.text),
         usage: result.usage || null,

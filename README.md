@@ -151,8 +151,12 @@ continua só no painel do CloneStudio: o arquivo não passa pela plataforma.
 Início do serviço (Node 22):
 
     cd clonestudio
-    Copy-Item .env.example .env    # preencher FREELLMAPI_*
+    Copy-Item .env.example .env    # preencher FREELLMAPI_* (a API key é obrigatória)
     node server/index.mjs          # painel em http://127.0.0.1:8787
+
+A `FREELLMAPI_API_KEY` é a unified key criada no painel do FreeLLMAPI; sem ela o
+`/v1` responde 401. Os IDs de modelo aceitos vêm de `GET /v1/models`, e `auto`
+deixa o gateway escolher. O build a frio usa `BUILD_TIMEOUT_MS=600000` por padrão.
 
 Uso pela plataforma:
 
