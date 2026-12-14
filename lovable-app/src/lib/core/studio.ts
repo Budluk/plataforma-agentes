@@ -39,8 +39,6 @@ export type StudioRequest = z.infer<typeof StudioRequest>;
 
 // ---------------- URL checks ----------------
 const URL_IN_TEXT = /https?:\/\/[^\s<>"']+/gi;
-// Deliberately matches control characters so free text cannot smuggle separators.
-// eslint-disable-next-line no-control-regex
 const _CONTROL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/;
 const LABELS: Record<string, string> = { prompt: "descrição", message: "mensagem", url: "URL", inspiration_token: "token" };
 

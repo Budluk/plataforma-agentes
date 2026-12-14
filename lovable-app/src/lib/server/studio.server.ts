@@ -7,13 +7,7 @@
  * reduced to known fields before leaving this file (never `files`, `buildLog`,
  * `messages` or `prompt`).
  */
-import { lookup } from "node:dns/promises";
-import {
-  STUDIO_ALLOWED_HOSTS,
-  STUDIO_BASE_URL_DEFAULT,
-  STUDIO_TIMEOUT_MS_DEFAULT,
-} from "@/lib/core/config";
-import { isPrivateAddress, normalizeHost } from "@/lib/core/studioNet";
+import { STUDIO_ALLOWED_HOSTS, STUDIO_BASE_URL_DEFAULT, STUDIO_TIMEOUT_MS_DEFAULT } from "@/lib/core/config";
 import type { StudioCall } from "@/lib/core/studio";
 
 export const MAX_RESPONSE_BYTES = 64_000;
@@ -25,18 +19,13 @@ export class StudioError extends Error {
   override name = "StudioError";
 }
 
-const LOOPBACK_NAMES = new Set([
-  "localhost",
-  "localhost.localdomain",
-  "ip6-localhost",
-  "ip6-loopback",
-]);
+const LOOPBACK_NAMES = new Set(["localhost", "localhost.localdomain", "ip6-localhost", "ip6-loopback"]);
 
 function isLoopbackHost(host: string): boolean {
   const h = host.toLowerCase().replace(/^\[|\]$/g, "");
   if (LOOPBACK_NAMES.has(h)) return true;
   const mapped = /^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/i.exec(h);
-  const target = mapped ? (mapped[1] ?? "") : h;
+  const target = mapped ? mapped[1] ?? "" : h;
   const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(target);
   if (v4) return Number(v4[1]) === 127;
   if (target.includes(":")) return target === "::1";
@@ -57,39 +46,28 @@ export function parseBaseUrl(raw: string, allowedHosts: string[] = STUDIO_ALLOWE
     throw new StudioError("STUDIO_BASE_URL inválida");
   }
   const scheme = u.protocol.replace(/:$/, "").toLowerCase();
-  if (scheme !== "http" && scheme !== "https")
-    throw new StudioError("STUDIO_BASE_URL precisa usar http ou https");
-  if (u.username || u.password)
-    throw new StudioError("STUDIO_BASE_URL não pode conter credenciais");
+  if (scheme !== "http" && scheme !== "https") throw new StudioError("STUDIO_BASE_URL precisa usar http ou https");
+  if (u.username || u.password) throw new StudioError("STUDIO_BASE_URL não pode conter credenciais");
   if (u.search) throw new StudioError("STUDIO_BASE_URL não pode conter query nem fragmento");
   if (u.hash) throw new StudioError("STUDIO_BASE_URL não pode conter query nem fragmento");
-  if (u.pathname !== "" && u.pathname !== "/")
-    throw new StudioError("STUDIO_BASE_URL não pode conter caminho");
-  // WHATWG URL keeps the brackets on IPv6 hosts (e.g. "[::1]"); the allowlist
-  // stores bare addresses, so both sides must be normalized before comparing.
-  const host = normalizeHost(u.hostname);
+  if (u.pathname !== "" && u.pathname !== "/") throw new StudioError("STUDIO_BASE_URL não pode conter caminho");
+  const host = (u.hostname || "").toLowerCase();
   if (!host) throw new StudioError("STUDIO_BASE_URL sem host");
   const loopback = isLoopbackHost(host);
-  if (scheme === "http" && !loopback)
-    throw new StudioError("endereço fora da sua máquina só é aceito com https");
-  if (!allowedHosts.includes(host))
-    throw new StudioError(`host '${host}' não está na lista de hosts do studio`);
+  if (scheme === "http" && !loopback) throw new StudioError("endereço fora da sua máquina só é aceito com https");
+  if (!allowedHosts.includes(host)) throw new StudioError(`host '${host}' não está na lista de hosts do studio`);
   const suffix = u.port ? `:${u.port}` : "";
   const wrapped = host.includes(":") ? `[${host}]` : host;
   return `${scheme}://${wrapped}${suffix}`;
 }
 
-export const studioBaseUrl = () =>
-  (process.env["STUDIO_BASE_URL"] ?? "").trim() || STUDIO_BASE_URL_DEFAULT;
+export const studioBaseUrl = () => (process.env["STUDIO_BASE_URL"] ?? "").trim() || STUDIO_BASE_URL_DEFAULT;
 
 /** Loopback is always allowed; anything else must be listed in STUDIO_ALLOWED_HOSTS (comma separated). */
 export function studioAllowedHosts(): string[] {
   const raw = (process.env["STUDIO_ALLOWED_HOSTS"] ?? "").trim();
   if (!raw) return [...STUDIO_ALLOWED_HOSTS];
-  const extra = raw
-    .split(",")
-    .map((h) => h.trim().toLowerCase())
-    .filter(Boolean);
+  const extra = raw.split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
   return [...new Set([...STUDIO_ALLOWED_HOSTS, ...extra])];
 }
 export const studioTimeoutMs = () => {
@@ -97,55 +75,44 @@ export const studioTimeoutMs = () => {
   return Number.isFinite(raw) && raw > 0 ? raw : STUDIO_TIMEOUT_MS_DEFAULT;
 };
 
-/**
- * Optional Bearer token for a tunneled Studio service. The value stays in a
- * Cloud Secret and is attached only to the exact host named by STUDIO_TOKEN_HOST.
- * Without that binding the token is never sent (fail closed).
- */
-export function studioAuthHeaders(targetHost: string): Record<string, string> {
-  const token = (process.env["STUDIO_API_TOKEN"] ?? "").trim();
-  const tokenHost = normalizeHost(process.env["STUDIO_TOKEN_HOST"] ?? "");
-  if (!token || !tokenHost || normalizeHost(targetHost) !== tokenHost) return {};
-  return { Authorization: `Bearer ${token}` };
+/** Only a non-secret readiness state may leave the server. Never send credentials to another origin. */
+export function studioAccessStatus(baseUrl: string): "local" | "missing" | "invalid" | "mismatch" | "ready" {
+  let target: URL;
+  try { target = new URL(baseUrl); } catch { return "invalid"; }
+  if (isLoopbackHost(target.hostname)) return "local";
+  const id = (process.env["STUDIO_ACCESS_CLIENT_ID"] ?? "").trim();
+  const secret = (process.env["STUDIO_ACCESS_CLIENT_SECRET"] ?? "").trim();
+  const origin = (process.env["STUDIO_ACCESS_ORIGIN"] ?? "").trim();
+  if (!id || !secret || !origin) return "missing";
+  if ([id, secret].some((v) => v.length > 4096 || /[\x00-\x20\x7f]/.test(v))) return "invalid";
+  try {
+    const bound = new URL(origin);
+    if (bound.protocol !== "https:" || bound.username || bound.password || bound.search || bound.hash || bound.pathname !== "/") return "invalid";
+    if (target.protocol !== "https:" || target.origin !== bound.origin) return "mismatch";
+  } catch { return "invalid"; }
+  return "ready";
 }
 
-/**
- * Resolves the destination before connecting and refuses private addresses on
- * remote hosts. Loopback is the target-A service and stays allowed. DNS can
- * still be rebound between this check and connect; the host allowlist and TLS
- * are the primary controls, this is defense in depth.
- */
-export async function assertDnsSafeHost(host: string): Promise<void> {
-  const normalized = normalizeHost(host);
-  if (!normalized) throw new StudioError("host do studio ausente");
-  if (isLoopbackHost(normalized)) return;
-  let addresses: { address: string }[];
-  try {
-    addresses = await lookup(normalized, { all: true });
-  } catch {
-    throw new StudioError("não foi possível resolver o host do studio");
-  }
-  if (addresses.length === 0) throw new StudioError("host do studio sem endereços");
-  if (addresses.some((a) => isPrivateAddress(a.address))) {
-    throw new StudioError("host do studio resolve para endereço privado");
-  }
+function studioAccessHeaders(baseUrl: string): Record<string, string> {
+  const status = studioAccessStatus(baseUrl);
+  if (status === "local") return {};
+  if (status === "missing") throw new StudioError("Configure a autenticação Cloudflare do Studio nos campos seguros do Lovable Cloud antes de conectar.");
+  if (status === "mismatch") throw new StudioError("O endereço do Studio não corresponde ao endereço autorizado para as credenciais Cloudflare.");
+  if (status !== "ready") throw new StudioError("A configuração de autenticação Cloudflare do Studio é inválida. Confira os campos seguros.");
+  return {
+    "CF-Access-Client-Id": process.env["STUDIO_ACCESS_CLIENT_ID"]!.trim(),
+    "CF-Access-Client-Secret": process.env["STUDIO_ACCESS_CLIENT_SECRET"]!.trim(),
+  };
 }
 
 // ---------------- response reducers ----------------
-const text = (v: unknown, limit = MAX_TEXT): string =>
-  typeof v === "string" ? v.trim().slice(0, limit) : "";
+const text = (v: unknown, limit = MAX_TEXT): string => (typeof v === "string" ? v.trim().slice(0, limit) : "");
 const int = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) ? v : 0);
-const optInt = (v: unknown): number | null =>
-  typeof v === "number" && Number.isInteger(v) ? v : null;
+const optInt = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) ? v : null);
 const optNumber = (v: unknown): number | null =>
   typeof v === "number" && Number.isFinite(v) ? v : null;
 const textList = (v: unknown, maxItems = 8, limit = 40): string[] =>
-  Array.isArray(v)
-    ? v
-        .slice(0, maxItems)
-        .filter((x): x is string => typeof x === "string")
-        .map((x) => text(x, limit))
-    : [];
+  Array.isArray(v) ? v.slice(0, maxItems).filter((x): x is string => typeof x === "string").map((x) => text(x, limit)) : [];
 
 function summary(p: Record<string, unknown>) {
   return {
@@ -162,16 +129,12 @@ function summary(p: Record<string, unknown>) {
 function validation(v: unknown) {
   if (!v || typeof v !== "object" || Array.isArray(v)) return null;
   const value = v as Record<string, unknown>;
-  const counts = (
-    value["counts"] && typeof value["counts"] === "object" ? value["counts"] : {}
-  ) as Record<string, unknown>;
+  const counts = (value["counts"] && typeof value["counts"] === "object" ? value["counts"] : {}) as Record<string, unknown>;
   return {
     status: text(value["status"], 20),
     blank: !!value["blank"],
     navigationError: text(value["navigationError"], MAX_TEXT),
-    counts: Object.fromEntries(
-      ["console", "page", "requests", "http", "images", "total"].map((k) => [k, int(counts[k])]),
-    ),
+    counts: Object.fromEntries(["console", "page", "requests", "http", "images", "total"].map((k) => [k, int(counts[k])])),
   };
 }
 
@@ -203,8 +166,7 @@ function inspiration(report: unknown) {
   const r = report as Record<string, unknown>;
   const platform = text(r["platform"], 20);
   if (!["youtube", "tiktok", "instagram", "facebook"].includes(platform)) return null;
-  const obj = (v: unknown) =>
-    v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
   const metrics = obj(r["metrics"]);
   const audience = obj(r["audience"]);
   const reach = obj(r["reach"]);
@@ -249,43 +211,26 @@ export class StudioClient {
   baseUrl: string;
   timeoutMs: number;
 
-  constructor(
-    baseUrl: string,
-    allowedHosts: string[] = STUDIO_ALLOWED_HOSTS,
-    timeoutMs = STUDIO_TIMEOUT_MS_DEFAULT,
-  ) {
+  constructor(baseUrl: string, allowedHosts: string[] = STUDIO_ALLOWED_HOSTS, timeoutMs = STUDIO_TIMEOUT_MS_DEFAULT) {
     this.baseUrl = parseBaseUrl(baseUrl, allowedHosts);
     this.timeoutMs = timeoutMs;
   }
 
-  private async request(
-    method: string,
-    path: string,
-    payload?: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
+  private async request(method: string, path: string, payload?: Record<string, unknown>): Promise<Record<string, unknown>> {
     let res: Response;
-    const url = new URL(`${this.baseUrl}${path}`);
-    await assertDnsSafeHost(url.hostname);
-    const headers: Record<string, string> = { ...studioAuthHeaders(url.hostname) };
+    const headers = studioAccessHeaders(this.baseUrl);
+    const init: RequestInit = { method, headers, redirect: "manual", signal: AbortSignal.timeout(this.timeoutMs) };
     if (payload) {
       headers["Content-Type"] = "application/json";
-    }
-    const init: RequestInit = {
-      method,
-      redirect: "manual",
-      signal: AbortSignal.timeout(this.timeoutMs),
-      ...(Object.keys(headers).length > 0 ? { headers } : {}),
-    };
-    if (payload) {
       init.body = JSON.stringify(payload);
     }
     try {
-      res = await fetch(url.toString(), init);
+      res = await fetch(`${this.baseUrl}${path}`, init);
     } catch (e) {
       throw new StudioError(`erro de rede: ${(e as Error)?.name ?? "Error"}`);
     }
-    if (res.status >= 300 && res.status < 400)
-      throw new StudioError("CloneStudio respondeu com redirecionamento; recusado");
+    if (res.status >= 300 && res.status < 400) throw new StudioError("CloneStudio respondeu com redirecionamento; recusado. Confira a política Service Auth da Cloudflare; a conexão automática não usa login por e-mail.");
+    if (res.status === 401 || res.status === 403) throw new StudioError("A conexão foi recusada. Confira a validade das credenciais e a política Service Auth da Cloudflare.");
     const chunks: Uint8Array[] = [];
     let size = 0;
     try {
@@ -296,8 +241,7 @@ export class StudioClient {
           if (done) break;
           if (value) {
             size += value.length;
-            if (size > MAX_RESPONSE_BYTES)
-              throw new StudioError("resposta do CloneStudio grande demais");
+            if (size > MAX_RESPONSE_BYTES) throw new StudioError("resposta do CloneStudio grande demais");
             chunks.push(value);
           }
         }
@@ -313,38 +257,27 @@ export class StudioClient {
     } catch {
       throw new StudioError("resposta do CloneStudio não é JSON válido");
     }
-    if (!data || typeof data !== "object" || Array.isArray(data))
-      throw new StudioError("resposta do CloneStudio não é um objeto");
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new StudioError("resposta do CloneStudio não é um objeto");
     return data as Record<string, unknown>;
   }
 
   private asProject(data: Record<string, unknown>, what = "projeto"): Record<string, unknown> {
     const project = data["project"];
-    if (!project || typeof project !== "object" || Array.isArray(project))
-      throw new StudioError(`resposta sem ${what}`);
+    if (!project || typeof project !== "object" || Array.isArray(project)) throw new StudioError(`resposta sem ${what}`);
     return project as Record<string, unknown>;
   }
 
   async health() {
     const data = await this.request("GET", "/api/health");
     if (data["ok"] !== true) throw new StudioError("CloneStudio não confirmou saúde");
-    return {
-      ok: true,
-      name: text(data["name"], 80),
-      version: text(data["version"], 40),
-      providers: textList(data["providers"]),
-    };
+    return { ok: true, name: text(data["name"], 80), version: text(data["version"], 40), providers: textList(data["providers"]) };
   }
 
   async listApps() {
     const data = await this.request("GET", "/api/projects");
     const projects = data["projects"];
     if (!Array.isArray(projects)) throw new StudioError("resposta sem lista de projetos");
-    const list = projects
-      .slice(0, MAX_LIST_ITEMS)
-      .filter(
-        (p): p is Record<string, unknown> => !!p && typeof p === "object" && !Array.isArray(p),
-      );
+    const list = projects.slice(0, MAX_LIST_ITEMS).filter((p): p is Record<string, unknown> => !!p && typeof p === "object" && !Array.isArray(p));
     return { count: projects.length, projects: list.map(summary) };
   }
 
@@ -355,30 +288,17 @@ export class StudioClient {
   }
 
   async status(projectId: string) {
-    const data = await this.request(
-      "GET",
-      `/api/projects/${encodeURIComponent(projectId)}?files=0`,
-    );
+    const data = await this.request("GET", `/api/projects/${encodeURIComponent(projectId)}?files=0`);
     return detail(this.asProject(data));
   }
 
   async validate(projectId: string) {
-    const data = await this.request(
-      "POST",
-      `/api/projects/${encodeURIComponent(projectId)}/validate`,
-    );
-    return {
-      project: summary(this.asProject(data, "projeto validado")),
-      validation: validation(data["validation"]),
-    };
+    const data = await this.request("POST", `/api/projects/${encodeURIComponent(projectId)}/validate`);
+    return { project: summary(this.asProject(data, "projeto validado")), validation: validation(data["validation"]) };
   }
 
   private async action(projectId: string, action: string, payload?: Record<string, unknown>) {
-    const data = await this.request(
-      "POST",
-      `/api/projects/${encodeURIComponent(projectId)}/${action}`,
-      payload,
-    );
+    const data = await this.request("POST", `/api/projects/${encodeURIComponent(projectId)}/${action}`, payload);
     return detail(this.asProject(data, `projeto após ${action}`));
   }
 
@@ -403,25 +323,15 @@ export class StudioClient {
   }
 
   async versions(projectId: string) {
-    const data = await this.request(
-      "GET",
-      `/api/projects/${encodeURIComponent(projectId)}/versions`,
-    );
+    const data = await this.request("GET", `/api/projects/${encodeURIComponent(projectId)}/versions`);
     const raw = data["versions"];
     if (!Array.isArray(raw)) throw new StudioError("resposta sem lista de versões");
-    const list = raw
-      .slice(0, MAX_VERSIONS)
-      .map(version)
-      .filter((v): v is NonNullable<typeof v> => v !== null);
+    const list = raw.slice(0, MAX_VERSIONS).map(version).filter((v): v is NonNullable<typeof v> => v !== null);
     return { currentVersion: int(data["currentVersion"]), count: list.length, versions: list };
   }
 
   async restore(projectId: string, version: number) {
-    const data = await this.request(
-      "POST",
-      `/api/projects/${encodeURIComponent(projectId)}/restore`,
-      { version },
-    );
+    const data = await this.request("POST", `/api/projects/${encodeURIComponent(projectId)}/restore`, { version });
     const out = detail(this.asProject(data, "projeto após restore"));
     const meta = versionOf(data["version"]);
     return { ...out, restoredVersion: meta ?? version };
@@ -437,15 +347,11 @@ export class StudioClient {
   }
 
   async createInspiration(inspirationToken: string, prompt?: string | null) {
-    const payload: Record<string, unknown> = {
-      kind: "inspiration",
-      inspirationToken: inspirationToken,
-    };
+    const payload: Record<string, unknown> = { kind: "inspiration", inspirationToken: inspirationToken };
     if (prompt) payload["prompt"] = prompt;
     const data = await this.request("POST", "/api/import", payload);
     const project = this.asProject(data, "projeto inspirado");
-    if (text(data["kind"], 20) !== "inspiration")
-      throw new StudioError("resposta não confirma criação por inspiração");
+    if (text(data["kind"], 20) !== "inspiration") throw new StudioError("resposta não confirma criação por inspiração");
     return { ...detail(project), kind: "inspiration" };
   }
 
@@ -487,10 +393,7 @@ function concat(chunks: Uint8Array[]): Uint8Array {
 }
 
 /** Run one studio call through the client; the caller has already passed contract + gate. */
-export async function runStudioCall(
-  client: StudioClient,
-  call: StudioCall,
-): Promise<Record<string, unknown>> {
+export async function runStudioCall(client: StudioClient, call: StudioCall): Promise<Record<string, unknown>> {
   const p = (name: string) => {
     const v = (call as Record<string, unknown>)[name];
     if (v == null) throw new StudioError(`${name} ausente (falha fechada)`);
@@ -508,10 +411,7 @@ export async function runStudioCall(
     case "validate":
       return client.validate(p("project_id")) as unknown as Record<string, unknown>;
     case "messages":
-      return client.sendMessage(p("project_id"), p("message")) as unknown as Record<
-        string,
-        unknown
-      >;
+      return client.sendMessage(p("project_id"), p("message")) as unknown as Record<string, unknown>;
     case "fix":
       return client.fix(p("project_id")) as unknown as Record<string, unknown>;
     case "fix_validation":
@@ -523,25 +423,17 @@ export async function runStudioCall(
     case "versions":
       return client.versions(p("project_id")) as unknown as Record<string, unknown>;
     case "restore":
-      return client.restore(p("project_id"), Number(call.version ?? 0)) as unknown as Record<
-        string,
-        unknown
-      >;
+      return client.restore(p("project_id"), Number(call.version ?? 0)) as unknown as Record<string, unknown>;
     case "import": {
       const kind = call.kind;
-      if (kind === "app")
-        return client.importApp(p("project_id")) as unknown as Record<string, unknown>;
-      if (kind === "github")
-        return client.importGithub(p("url")) as unknown as Record<string, unknown>;
+      if (kind === "app") return client.importApp(p("project_id")) as unknown as Record<string, unknown>;
+      if (kind === "github") return client.importGithub(p("url")) as unknown as Record<string, unknown>;
       return client.importSite(p("url"), call.prompt ?? null) as unknown as Record<string, unknown>;
     }
     case "inspiration":
       return client.analyzeInspiration(p("url")) as unknown as Record<string, unknown>;
     case "inspiration_create":
-      return client.createInspiration(
-        p("inspiration_token"),
-        call.prompt ?? null,
-      ) as unknown as Record<string, unknown>;
+      return client.createInspiration(p("inspiration_token"), call.prompt ?? null) as unknown as Record<string, unknown>;
     default:
       throw new StudioError("ação não implementada");
   }

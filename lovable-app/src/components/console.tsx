@@ -2,57 +2,25 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-export function PageHeader({
-  eyebrow,
-  title,
-  description,
-  actions,
-}: {
-  eyebrow: string;
-  title: string;
-  description?: ReactNode;
-  actions?: ReactNode;
-}) {
+export function PageHeader({ eyebrow, title, description, actions }: { eyebrow: string; title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-5 border-b border-border pb-6">
-      <div className="max-w-3xl">
-        <div className="eyebrow mb-2.5 flex items-center gap-2">
-          <span className="inline-block h-px w-5 bg-primary" />
-          {eyebrow}
-        </div>
-        <h1 className="font-display text-4xl font-semibold uppercase leading-[0.95] tracking-tight text-foreground md:text-5xl">
-          {title}
-        </h1>
-        {description ? (
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-            {description}
-          </p>
-        ) : null}
+    <div className="mb-8 grid grid-cols-[minmax(0,1fr)] items-end gap-5 border-b border-border/70 pb-7 sm:flex sm:justify-between">
+      <div className="min-w-0 max-w-3xl">
+        <div className="eyebrow mb-2">{eyebrow}</div>
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{title}</h1>
+        {description ? <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">{description}</p> : null}
       </div>
       {actions}
     </div>
   );
 }
 
-export function Panel({
-  title,
-  children,
-  className,
-  aside,
-}: {
-  title?: ReactNode;
-  children: ReactNode;
-  className?: string;
-  aside?: ReactNode;
-}) {
+export function Panel({ title, children, className, aside }: { title?: ReactNode; children: ReactNode; className?: string; aside?: ReactNode }) {
   return (
-    <section className={cn("panel railed bay p-5", className)}>
+    <section className={cn("min-w-0 py-5", className)}>
       {title ? (
-        <div className="mb-5 flex items-center justify-between gap-3 border-b border-border/70 pb-3">
-          <h2 className="eyebrow flex items-center gap-2 text-foreground">
-            <span className="signal-dot !h-1 !w-1 text-primary" />
-            {title}
-          </h2>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-foreground">{title}</h2>
           {aside}
         </div>
       ) : null}
@@ -81,7 +49,8 @@ const STATUS: Record<string, "success" | "warning" | "danger" | "info" | "muted"
 };
 
 export function StatusBadge({ status }: { status: string }) {
-  return <Badge variant={STATUS[status] ?? "muted"}>{status}</Badge>;
+  const labels: Record<string, string> = { ok: "Concluído", alert_emitted: "Alerta emitido", approved: "Aprovado", used: "Utilizado", measured: "Medido", pending: "Pendente", insufficient_history: "Sem histórico suficiente", insufficient_data: "Dados insuficientes", rejected: "Recusado", denied: "Não autorizado", failed: "Falhou", error: "Erro", inconsistent_data: "Dados inconsistentes", expired: "Expirado", none: "Sem resultado", no_handler: "Sem agente" };
+  return <Badge variant={STATUS[status] ?? "muted"}>{labels[status] ?? status}</Badge>;
 }
 
 export function Reasons({ reasons }: { reasons: string[] }) {
@@ -100,22 +69,13 @@ export function Reasons({ reasons }: { reasons: string[] }) {
 
 export function JsonView({ value, className }: { value: unknown; className?: string }) {
   return (
-    <pre
-      className={cn(
-        "readout max-h-96 overflow-auto rounded-md border border-border bg-background/70 p-3 text-xs leading-relaxed text-accent-foreground",
-        className,
-      )}
-    >
+    <pre className={cn("readout max-h-96 overflow-auto rounded-md border border-border bg-background/60 p-3 text-xs leading-relaxed text-accent-foreground", className)}>
       {JSON.stringify(value, null, 2)}
     </pre>
   );
 }
 
-export function Outcome({
-  result,
-}: {
-  result: { ok: boolean; data?: unknown; reasons: string[] } | null | undefined;
-}) {
+export function Outcome({ result }: { result: { ok: boolean; data?: unknown; reasons: string[] } | null | undefined }) {
   if (!result) return null;
   return (
     <div className="mt-5 space-y-3">
@@ -129,28 +89,11 @@ export function Outcome({
   );
 }
 
-export function Stat({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: ReactNode;
-  tone?: "warning" | "danger" | "success" | undefined;
-}) {
+export function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: "warning" | "danger" | "success" | undefined }) {
   return (
-    <div className="panel bay min-w-0 px-4 py-3.5">
-      <div className="eyebrow truncate">{label}</div>
-      <div
-        className={cn(
-          "readout mt-1.5 truncate text-2xl text-primary",
-          tone === "warning" && "text-warning",
-          tone === "danger" && "text-destructive",
-          tone === "success" && "text-success",
-        )}
-      >
-        {value}
-      </div>
+    <div className="panel min-w-0 px-5 py-5">
+      <div className="text-sm font-medium text-muted-foreground">{label}</div>
+      <div className={cn("mt-3 break-words text-3xl font-semibold tracking-tight tabular-nums", tone === "warning" && "text-warning", tone === "danger" && "text-destructive", tone === "success" && "text-success")}>{value}</div>
     </div>
   );
 }
@@ -158,7 +101,5 @@ export function Stat({
 export const fmtTs = (v: string | number | null | undefined) => {
   if (v === null || v === undefined) return "—";
   const d = typeof v === "number" ? new Date(v * 1000) : new Date(v);
-  return Number.isNaN(d.getTime())
-    ? String(v)
-    : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium" });
+  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium" });
 };

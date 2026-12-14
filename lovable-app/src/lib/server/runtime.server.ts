@@ -60,22 +60,16 @@ export class Runtime {
       stream: this.stream,
       event,
       run_id: typeof run_id === "string" ? run_id : null,
-      fields: redact(rest) as Json,
+      fields: redact(rest) as NonNullable<Json>,
     });
   }
 
   async flush() {
     if (!this.logs.length) return;
     const batch = this.logs;
+    this.logs = [];
     const { error } = await this.db.from("event_logs").insert(batch);
-    if (error) {
-      // Não descarta o lote quando o insert falha: os eventos continuam no
-      // buffer para uma nova tentativa. O teto evita crescimento ilimitado.
-      console.error("event_logs insert failed", error.message);
-      if (this.logs.length > 1000) this.logs = this.logs.slice(-1000);
-      return;
-    }
-    this.logs = this.logs.slice(batch.length);
+    if (error) console.error("event_logs insert failed", error.message);
   }
 
   async auditStage(ctx: RunCtx, agent: string, stage: string, result: Record<string, unknown>) {
@@ -97,7 +91,7 @@ export class Runtime {
   }
 
   async saveAlert(asset: string, payload: Record<string, unknown>) {
-    const { data, error } = await this.db.from("alerts").insert({ asset, payload: payload as Json }).select("id").single();
+    const { data, error } = await this.db.from("alerts").insert({ asset, payload: payload as NonNullable<Json> }).select("id").single();
     if (error) throw new Error("falha ao gravar alerta");
     return data.id;
   }

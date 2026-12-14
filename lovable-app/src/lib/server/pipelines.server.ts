@@ -272,6 +272,7 @@ export async function salesRun(rt: Runtime, text: string): Promise<Outcome> {
 export async function funnelExecute(rt: Runtime, req: FunnelRequest, ctx = newCtx()): Promise<Outcome> {
   const reasons = checkFunnelRequest(req);
   if (reasons.length) return reject(rt, ctx, "funnel_agent", null, reasons);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { product, ...params } = req;
   try {
     const data = (await rt.callTool("funnel_agent", ctx, salesTools, "analyze_funnel", params)) as Record<string, unknown>;
@@ -406,8 +407,7 @@ export async function devWrite(rt: Runtime, task: string): Promise<Outcome> {
     const report = (await rt.callTool("dev_agent", ctx, tools, "analyze_code", {})) as { approved: boolean; findings: string[]; warnings: string[]; metrics: Record<string, unknown> };
     if (!report.approved) return reject(rt, ctx, "dev_agent", null, ["análise estática reprovou o código", ...report.findings]);
     const saved = (await rt.callTool("dev_agent", ctx, tools, "save_code_file", { filename: proposal.filename })) as { filename: string; path: string };
-    const { error: updateError } = await rt.db.from("dev_outputs").update({ explanation: proposal.explanation, warnings: report.warnings, metrics: report.metrics as never }).eq("filename", saved.filename);
-    if (updateError) throw new Error("falha ao registrar metadados do arquivo; a conclusão não foi confirmada");
+    await rt.db.from("dev_outputs").update({ explanation: proposal.explanation, warnings: report.warnings, metrics: report.metrics as never }).eq("filename", saved.filename);
     await rt.recordRun("dev_agent", null, "ok", saved.filename);
     return {
       ok: true,
@@ -539,6 +539,7 @@ export async function centralHandle(rt: Runtime, text: string) {
 export async function loadPersona(db: DB, personaId: string): Promise<Persona> {
   const { data } = await db.from("personas").select("*").eq("persona_id", personaId).maybeSingle();
   if (!data) throw new PersonaInvalida(`persona nao encontrada: ${personaId}`);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { updated_at, ...rest } = data;
   const r = Persona.safeParse(rest);
   if (!r.success) throw new PersonaInvalida(`persona fora do contrato: ${issueFields(r.error)}`);

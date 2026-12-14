@@ -2,13 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireOperator } from "./operator";
 import { AGENT_DEFINITIONS, AgentSettings, RuntimeSettings } from "@/lib/core/settings";
 import { loadRuntimeSettings } from "@/lib/server/settings.server";
-import { parseBaseUrl } from "@/lib/server/studio.server";
+import { parseBaseUrl, studioAccessStatus } from "@/lib/server/studio.server";
 import { z } from "zod";
 
-export const getSettings = createServerFn({ method: "GET" }).middleware([requireOperator]).handler(async ({ context }) => ({
-  settings: await loadRuntimeSettings(context.supabase),
-  groqConfigured: Boolean(process.env["GROQ_API_KEY"]),
-}));
+export const getSettings = createServerFn({ method: "GET" }).middleware([requireOperator]).handler(async ({ context }) => {
+  const settings = await loadRuntimeSettings(context.supabase);
+  return { settings, groqConfigured: Boolean(process.env["GROQ_API_KEY"]), studioAccess: studioAccessStatus(settings.studio_base_url) };
+});
 
 export const saveSettings = createServerFn({ method: "POST" }).middleware([requireOperator])
   .inputValidator((data: unknown) => RuntimeSettings.parse(data)).handler(async ({ data, context }) => {

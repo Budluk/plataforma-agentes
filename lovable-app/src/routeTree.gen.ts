@@ -17,20 +17,28 @@ import { Route as SiteRouteImport } from './routes/site'
 import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/_app/route'
 import { Route as AuthenticatedAppAgentesRouteImport } from './routes/_authenticated/_app/agentes'
 import { Route as AuthenticatedAppAprovacoesRouteImport } from './routes/_authenticated/_app/aprovacoes'
+import { Route as AuthenticatedAppAtendimentoRouteImport } from './routes/_authenticated/_app/atendimento'
+import { Route as AuthenticatedAppAutomacoesRouteImport } from './routes/_authenticated/_app/automacoes'
+import { Route as AuthenticatedAppCatalogoRouteImport } from './routes/_authenticated/_app/catalogo'
+import { Route as AuthenticatedAppComercialRouteImport } from './routes/_authenticated/_app/comercial'
 import { Route as AuthenticatedAppConfiguracoesRouteImport } from './routes/_authenticated/_app/configuracoes'
 import { Route as AuthenticatedAppConteudoRouteImport } from './routes/_authenticated/_app/conteudo'
+import { Route as AuthenticatedAppCrmRouteImport } from './routes/_authenticated/_app/crm'
 import { Route as AuthenticatedAppDevRouteImport } from './routes/_authenticated/_app/dev'
 import { Route as AuthenticatedAppEconomiaRouteImport } from './routes/_authenticated/_app/economia'
+import { Route as AuthenticatedAppFunilRouteImport } from './routes/_authenticated/_app/funil'
 import { Route as AuthenticatedAppHistoricoRouteImport } from './routes/_authenticated/_app/historico'
 import { Route as AuthenticatedAppMusicaRouteImport } from './routes/_authenticated/_app/musica'
 import { Route as AuthenticatedAppPainelRouteImport } from './routes/_authenticated/_app/painel'
 import { Route as AuthenticatedAppPesquisaRouteImport } from './routes/_authenticated/_app/pesquisa'
+import { Route as AuthenticatedAppPrivacidadeRouteImport } from './routes/_authenticated/_app/privacidade'
+import { Route as AuthenticatedAppPropostasRouteImport } from './routes/_authenticated/_app/propostas'
 import { Route as AuthenticatedAppPublicacoesRouteImport } from './routes/_authenticated/_app/publicacoes'
 import { Route as AuthenticatedAppStudioRouteImport } from './routes/_authenticated/_app/studio'
 import { Route as AuthenticatedAppTendenciasRouteImport } from './routes/_authenticated/_app/tendencias'
 import { Route as AuthenticatedAppVendasRouteImport } from './routes/_authenticated/_app/vendas'
-import { Route as AuthenticatedAppAgentesIndexRouteImport } from './routes/_authenticated/_app/agentes/index'
-import { Route as AuthenticatedAppAgentesIdRouteImport } from './routes/_authenticated/_app/agentes/$id'
+import { Route as AuthenticatedAppAgentesAgentIdRouteImport } from './routes/_authenticated/_app/agentes_.$agentId'
+import { Route as AuthenticatedAppProductHandleRouteImport } from './routes/_authenticated/_app/product.$handle'
 import { Route as ApiPublicJobsTrendsReportRouteImport } from './routes/api/public/jobs/trends-report'
 
 const IndexRoute = IndexRouteImport.update({
@@ -72,6 +80,30 @@ const AuthenticatedAppAprovacoesRoute =
     path: '/aprovacoes',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppAtendimentoRoute =
+  AuthenticatedAppAtendimentoRouteImport.update({
+    id: '/atendimento',
+    path: '/atendimento',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppAutomacoesRoute =
+  AuthenticatedAppAutomacoesRouteImport.update({
+    id: '/automacoes',
+    path: '/automacoes',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppCatalogoRoute =
+  AuthenticatedAppCatalogoRouteImport.update({
+    id: '/catalogo',
+    path: '/catalogo',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppComercialRoute =
+  AuthenticatedAppComercialRouteImport.update({
+    id: '/comercial',
+    path: '/comercial',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppConfiguracoesRoute =
   AuthenticatedAppConfiguracoesRouteImport.update({
     id: '/configuracoes',
@@ -84,6 +116,11 @@ const AuthenticatedAppConteudoRoute =
     path: '/conteudo',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppCrmRoute = AuthenticatedAppCrmRouteImport.update({
+  id: '/crm',
+  path: '/crm',
+  getParentRoute: () => AuthenticatedAppRouteRoute,
+} as any)
 const AuthenticatedAppDevRoute = AuthenticatedAppDevRouteImport.update({
   id: '/dev',
   path: '/dev',
@@ -95,6 +132,11 @@ const AuthenticatedAppEconomiaRoute =
     path: '/economia',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
+const AuthenticatedAppFunilRoute = AuthenticatedAppFunilRouteImport.update({
+  id: '/funil',
+  path: '/funil',
+  getParentRoute: () => AuthenticatedAppRouteRoute,
+} as any)
 const AuthenticatedAppHistoricoRoute =
   AuthenticatedAppHistoricoRouteImport.update({
     id: '/historico',
@@ -115,6 +157,18 @@ const AuthenticatedAppPesquisaRoute =
   AuthenticatedAppPesquisaRouteImport.update({
     id: '/pesquisa',
     path: '/pesquisa',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppPrivacidadeRoute =
+  AuthenticatedAppPrivacidadeRouteImport.update({
+    id: '/privacidade',
+    path: '/privacidade',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppPropostasRoute =
+  AuthenticatedAppPropostasRouteImport.update({
+    id: '/propostas',
+    path: '/propostas',
     getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const AuthenticatedAppPublicacoesRoute =
@@ -139,17 +193,17 @@ const AuthenticatedAppVendasRoute = AuthenticatedAppVendasRouteImport.update({
   path: '/vendas',
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
-const AuthenticatedAppAgentesIndexRoute =
-  AuthenticatedAppAgentesIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedAppAgentesRoute,
+const AuthenticatedAppAgentesAgentIdRoute =
+  AuthenticatedAppAgentesAgentIdRouteImport.update({
+    id: '/agentes_/$agentId',
+    path: '/agentes/$agentId',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
-const AuthenticatedAppAgentesIdRoute =
-  AuthenticatedAppAgentesIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAppAgentesRoute,
+const AuthenticatedAppProductHandleRoute =
+  AuthenticatedAppProductHandleRouteImport.update({
+    id: '/product/$handle',
+    path: '/product/$handle',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
   } as any)
 const ApiPublicJobsTrendsReportRoute =
   ApiPublicJobsTrendsReportRouteImport.update({
@@ -163,45 +217,62 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/site': typeof SiteRoute
-  '/agentes': typeof AuthenticatedAppAgentesRouteWithChildren
+  '/agentes': typeof AuthenticatedAppAgentesRoute
   '/aprovacoes': typeof AuthenticatedAppAprovacoesRoute
+  '/atendimento': typeof AuthenticatedAppAtendimentoRoute
+  '/automacoes': typeof AuthenticatedAppAutomacoesRoute
+  '/catalogo': typeof AuthenticatedAppCatalogoRoute
+  '/comercial': typeof AuthenticatedAppComercialRoute
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
   '/conteudo': typeof AuthenticatedAppConteudoRoute
+  '/crm': typeof AuthenticatedAppCrmRoute
   '/dev': typeof AuthenticatedAppDevRoute
   '/economia': typeof AuthenticatedAppEconomiaRoute
+  '/funil': typeof AuthenticatedAppFunilRoute
   '/historico': typeof AuthenticatedAppHistoricoRoute
   '/musica': typeof AuthenticatedAppMusicaRoute
   '/painel': typeof AuthenticatedAppPainelRoute
   '/pesquisa': typeof AuthenticatedAppPesquisaRoute
+  '/privacidade': typeof AuthenticatedAppPrivacidadeRoute
+  '/propostas': typeof AuthenticatedAppPropostasRoute
   '/publicacoes': typeof AuthenticatedAppPublicacoesRoute
   '/studio': typeof AuthenticatedAppStudioRoute
   '/tendencias': typeof AuthenticatedAppTendenciasRoute
   '/vendas': typeof AuthenticatedAppVendasRoute
-  '/agentes/$id': typeof AuthenticatedAppAgentesIdRoute
+  '/agentes/$agentId': typeof AuthenticatedAppAgentesAgentIdRoute
+  '/product/$handle': typeof AuthenticatedAppProductHandleRoute
   '/api/public/jobs/trends-report': typeof ApiPublicJobsTrendsReportRoute
-  '/agentes/': typeof AuthenticatedAppAgentesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/site': typeof SiteRoute
+  '/agentes': typeof AuthenticatedAppAgentesRoute
   '/aprovacoes': typeof AuthenticatedAppAprovacoesRoute
+  '/atendimento': typeof AuthenticatedAppAtendimentoRoute
+  '/automacoes': typeof AuthenticatedAppAutomacoesRoute
+  '/catalogo': typeof AuthenticatedAppCatalogoRoute
+  '/comercial': typeof AuthenticatedAppComercialRoute
   '/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
   '/conteudo': typeof AuthenticatedAppConteudoRoute
+  '/crm': typeof AuthenticatedAppCrmRoute
   '/dev': typeof AuthenticatedAppDevRoute
   '/economia': typeof AuthenticatedAppEconomiaRoute
+  '/funil': typeof AuthenticatedAppFunilRoute
   '/historico': typeof AuthenticatedAppHistoricoRoute
   '/musica': typeof AuthenticatedAppMusicaRoute
   '/painel': typeof AuthenticatedAppPainelRoute
   '/pesquisa': typeof AuthenticatedAppPesquisaRoute
+  '/privacidade': typeof AuthenticatedAppPrivacidadeRoute
+  '/propostas': typeof AuthenticatedAppPropostasRoute
   '/publicacoes': typeof AuthenticatedAppPublicacoesRoute
   '/studio': typeof AuthenticatedAppStudioRoute
   '/tendencias': typeof AuthenticatedAppTendenciasRoute
   '/vendas': typeof AuthenticatedAppVendasRoute
-  '/agentes/$id': typeof AuthenticatedAppAgentesIdRoute
+  '/agentes/$agentId': typeof AuthenticatedAppAgentesAgentIdRoute
+  '/product/$handle': typeof AuthenticatedAppProductHandleRoute
   '/api/public/jobs/trends-report': typeof ApiPublicJobsTrendsReportRoute
-  '/agentes': typeof AuthenticatedAppAgentesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -211,23 +282,31 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/site': typeof SiteRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteRouteWithChildren
-  '/_authenticated/_app/agentes': typeof AuthenticatedAppAgentesRouteWithChildren
+  '/_authenticated/_app/agentes': typeof AuthenticatedAppAgentesRoute
   '/_authenticated/_app/aprovacoes': typeof AuthenticatedAppAprovacoesRoute
+  '/_authenticated/_app/atendimento': typeof AuthenticatedAppAtendimentoRoute
+  '/_authenticated/_app/automacoes': typeof AuthenticatedAppAutomacoesRoute
+  '/_authenticated/_app/catalogo': typeof AuthenticatedAppCatalogoRoute
+  '/_authenticated/_app/comercial': typeof AuthenticatedAppComercialRoute
   '/_authenticated/_app/configuracoes': typeof AuthenticatedAppConfiguracoesRoute
   '/_authenticated/_app/conteudo': typeof AuthenticatedAppConteudoRoute
+  '/_authenticated/_app/crm': typeof AuthenticatedAppCrmRoute
   '/_authenticated/_app/dev': typeof AuthenticatedAppDevRoute
   '/_authenticated/_app/economia': typeof AuthenticatedAppEconomiaRoute
+  '/_authenticated/_app/funil': typeof AuthenticatedAppFunilRoute
   '/_authenticated/_app/historico': typeof AuthenticatedAppHistoricoRoute
   '/_authenticated/_app/musica': typeof AuthenticatedAppMusicaRoute
   '/_authenticated/_app/painel': typeof AuthenticatedAppPainelRoute
   '/_authenticated/_app/pesquisa': typeof AuthenticatedAppPesquisaRoute
+  '/_authenticated/_app/privacidade': typeof AuthenticatedAppPrivacidadeRoute
+  '/_authenticated/_app/propostas': typeof AuthenticatedAppPropostasRoute
   '/_authenticated/_app/publicacoes': typeof AuthenticatedAppPublicacoesRoute
   '/_authenticated/_app/studio': typeof AuthenticatedAppStudioRoute
   '/_authenticated/_app/tendencias': typeof AuthenticatedAppTendenciasRoute
   '/_authenticated/_app/vendas': typeof AuthenticatedAppVendasRoute
-  '/_authenticated/_app/agentes/$id': typeof AuthenticatedAppAgentesIdRoute
+  '/_authenticated/_app/agentes_/$agentId': typeof AuthenticatedAppAgentesAgentIdRoute
+  '/_authenticated/_app/product/$handle': typeof AuthenticatedAppProductHandleRoute
   '/api/public/jobs/trends-report': typeof ApiPublicJobsTrendsReportRoute
-  '/_authenticated/_app/agentes/': typeof AuthenticatedAppAgentesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -238,43 +317,60 @@ export interface FileRouteTypes {
     | '/site'
     | '/agentes'
     | '/aprovacoes'
+    | '/atendimento'
+    | '/automacoes'
+    | '/catalogo'
+    | '/comercial'
     | '/configuracoes'
     | '/conteudo'
+    | '/crm'
     | '/dev'
     | '/economia'
+    | '/funil'
     | '/historico'
     | '/musica'
     | '/painel'
     | '/pesquisa'
+    | '/privacidade'
+    | '/propostas'
     | '/publicacoes'
     | '/studio'
     | '/tendencias'
     | '/vendas'
-    | '/agentes/$id'
+    | '/agentes/$agentId'
+    | '/product/$handle'
     | '/api/public/jobs/trends-report'
-    | '/agentes/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/reset-password'
     | '/site'
+    | '/agentes'
     | '/aprovacoes'
+    | '/atendimento'
+    | '/automacoes'
+    | '/catalogo'
+    | '/comercial'
     | '/configuracoes'
     | '/conteudo'
+    | '/crm'
     | '/dev'
     | '/economia'
+    | '/funil'
     | '/historico'
     | '/musica'
     | '/painel'
     | '/pesquisa'
+    | '/privacidade'
+    | '/propostas'
     | '/publicacoes'
     | '/studio'
     | '/tendencias'
     | '/vendas'
-    | '/agentes/$id'
+    | '/agentes/$agentId'
+    | '/product/$handle'
     | '/api/public/jobs/trends-report'
-    | '/agentes'
   id:
     | '__root__'
     | '/'
@@ -285,21 +381,29 @@ export interface FileRouteTypes {
     | '/_authenticated/_app'
     | '/_authenticated/_app/agentes'
     | '/_authenticated/_app/aprovacoes'
+    | '/_authenticated/_app/atendimento'
+    | '/_authenticated/_app/automacoes'
+    | '/_authenticated/_app/catalogo'
+    | '/_authenticated/_app/comercial'
     | '/_authenticated/_app/configuracoes'
     | '/_authenticated/_app/conteudo'
+    | '/_authenticated/_app/crm'
     | '/_authenticated/_app/dev'
     | '/_authenticated/_app/economia'
+    | '/_authenticated/_app/funil'
     | '/_authenticated/_app/historico'
     | '/_authenticated/_app/musica'
     | '/_authenticated/_app/painel'
     | '/_authenticated/_app/pesquisa'
+    | '/_authenticated/_app/privacidade'
+    | '/_authenticated/_app/propostas'
     | '/_authenticated/_app/publicacoes'
     | '/_authenticated/_app/studio'
     | '/_authenticated/_app/tendencias'
     | '/_authenticated/_app/vendas'
-    | '/_authenticated/_app/agentes/$id'
+    | '/_authenticated/_app/agentes_/$agentId'
+    | '/_authenticated/_app/product/$handle'
     | '/api/public/jobs/trends-report'
-    | '/_authenticated/_app/agentes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -369,6 +473,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppAprovacoesRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/atendimento': {
+      id: '/_authenticated/_app/atendimento'
+      path: '/atendimento'
+      fullPath: '/atendimento'
+      preLoaderRoute: typeof AuthenticatedAppAtendimentoRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/automacoes': {
+      id: '/_authenticated/_app/automacoes'
+      path: '/automacoes'
+      fullPath: '/automacoes'
+      preLoaderRoute: typeof AuthenticatedAppAutomacoesRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/catalogo': {
+      id: '/_authenticated/_app/catalogo'
+      path: '/catalogo'
+      fullPath: '/catalogo'
+      preLoaderRoute: typeof AuthenticatedAppCatalogoRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/comercial': {
+      id: '/_authenticated/_app/comercial'
+      path: '/comercial'
+      fullPath: '/comercial'
+      preLoaderRoute: typeof AuthenticatedAppComercialRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/configuracoes': {
       id: '/_authenticated/_app/configuracoes'
       path: '/configuracoes'
@@ -383,6 +515,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppConteudoRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/crm': {
+      id: '/_authenticated/_app/crm'
+      path: '/crm'
+      fullPath: '/crm'
+      preLoaderRoute: typeof AuthenticatedAppCrmRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/dev': {
       id: '/_authenticated/_app/dev'
       path: '/dev'
@@ -395,6 +534,13 @@ declare module '@tanstack/react-router' {
       path: '/economia'
       fullPath: '/economia'
       preLoaderRoute: typeof AuthenticatedAppEconomiaRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/funil': {
+      id: '/_authenticated/_app/funil'
+      path: '/funil'
+      fullPath: '/funil'
+      preLoaderRoute: typeof AuthenticatedAppFunilRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/_app/historico': {
@@ -425,6 +571,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppPesquisaRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/privacidade': {
+      id: '/_authenticated/_app/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof AuthenticatedAppPrivacidadeRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/propostas': {
+      id: '/_authenticated/_app/propostas'
+      path: '/propostas'
+      fullPath: '/propostas'
+      preLoaderRoute: typeof AuthenticatedAppPropostasRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
     '/_authenticated/_app/publicacoes': {
       id: '/_authenticated/_app/publicacoes'
       path: '/publicacoes'
@@ -453,19 +613,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppVendasRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
-    '/_authenticated/_app/agentes/': {
-      id: '/_authenticated/_app/agentes/'
-      path: '/'
-      fullPath: '/agentes/'
-      preLoaderRoute: typeof AuthenticatedAppAgentesIndexRouteImport
-      parentRoute: typeof AuthenticatedAppAgentesRoute
+    '/_authenticated/_app/agentes_/$agentId': {
+      id: '/_authenticated/_app/agentes_/$agentId'
+      path: '/agentes/$agentId'
+      fullPath: '/agentes/$agentId'
+      preLoaderRoute: typeof AuthenticatedAppAgentesAgentIdRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
     }
-    '/_authenticated/_app/agentes/$id': {
-      id: '/_authenticated/_app/agentes/$id'
-      path: '/$id'
-      fullPath: '/agentes/$id'
-      preLoaderRoute: typeof AuthenticatedAppAgentesIdRouteImport
-      parentRoute: typeof AuthenticatedAppAgentesRoute
+    '/_authenticated/_app/product/$handle': {
+      id: '/_authenticated/_app/product/$handle'
+      path: '/product/$handle'
+      fullPath: '/product/$handle'
+      preLoaderRoute: typeof AuthenticatedAppProductHandleRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/api/public/jobs/trends-report': {
       id: '/api/public/jobs/trends-report'
@@ -477,54 +637,58 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedAppAgentesRouteChildren {
-  AuthenticatedAppAgentesIdRoute: typeof AuthenticatedAppAgentesIdRoute
-  AuthenticatedAppAgentesIndexRoute: typeof AuthenticatedAppAgentesIndexRoute
-}
-
-const AuthenticatedAppAgentesRouteChildren: AuthenticatedAppAgentesRouteChildren =
-  {
-    AuthenticatedAppAgentesIdRoute: AuthenticatedAppAgentesIdRoute,
-    AuthenticatedAppAgentesIndexRoute: AuthenticatedAppAgentesIndexRoute,
-  }
-
-const AuthenticatedAppAgentesRouteWithChildren =
-  AuthenticatedAppAgentesRoute._addFileChildren(
-    AuthenticatedAppAgentesRouteChildren,
-  )
-
 interface AuthenticatedAppRouteRouteChildren {
-  AuthenticatedAppAgentesRoute: typeof AuthenticatedAppAgentesRouteWithChildren
+  AuthenticatedAppAgentesRoute: typeof AuthenticatedAppAgentesRoute
   AuthenticatedAppAprovacoesRoute: typeof AuthenticatedAppAprovacoesRoute
+  AuthenticatedAppAtendimentoRoute: typeof AuthenticatedAppAtendimentoRoute
+  AuthenticatedAppAutomacoesRoute: typeof AuthenticatedAppAutomacoesRoute
+  AuthenticatedAppCatalogoRoute: typeof AuthenticatedAppCatalogoRoute
+  AuthenticatedAppComercialRoute: typeof AuthenticatedAppComercialRoute
   AuthenticatedAppConfiguracoesRoute: typeof AuthenticatedAppConfiguracoesRoute
   AuthenticatedAppConteudoRoute: typeof AuthenticatedAppConteudoRoute
+  AuthenticatedAppCrmRoute: typeof AuthenticatedAppCrmRoute
   AuthenticatedAppDevRoute: typeof AuthenticatedAppDevRoute
   AuthenticatedAppEconomiaRoute: typeof AuthenticatedAppEconomiaRoute
+  AuthenticatedAppFunilRoute: typeof AuthenticatedAppFunilRoute
   AuthenticatedAppHistoricoRoute: typeof AuthenticatedAppHistoricoRoute
   AuthenticatedAppMusicaRoute: typeof AuthenticatedAppMusicaRoute
   AuthenticatedAppPainelRoute: typeof AuthenticatedAppPainelRoute
   AuthenticatedAppPesquisaRoute: typeof AuthenticatedAppPesquisaRoute
+  AuthenticatedAppPrivacidadeRoute: typeof AuthenticatedAppPrivacidadeRoute
+  AuthenticatedAppPropostasRoute: typeof AuthenticatedAppPropostasRoute
   AuthenticatedAppPublicacoesRoute: typeof AuthenticatedAppPublicacoesRoute
   AuthenticatedAppStudioRoute: typeof AuthenticatedAppStudioRoute
   AuthenticatedAppTendenciasRoute: typeof AuthenticatedAppTendenciasRoute
   AuthenticatedAppVendasRoute: typeof AuthenticatedAppVendasRoute
+  AuthenticatedAppAgentesAgentIdRoute: typeof AuthenticatedAppAgentesAgentIdRoute
+  AuthenticatedAppProductHandleRoute: typeof AuthenticatedAppProductHandleRoute
 }
 
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
-  AuthenticatedAppAgentesRoute: AuthenticatedAppAgentesRouteWithChildren,
+  AuthenticatedAppAgentesRoute: AuthenticatedAppAgentesRoute,
   AuthenticatedAppAprovacoesRoute: AuthenticatedAppAprovacoesRoute,
+  AuthenticatedAppAtendimentoRoute: AuthenticatedAppAtendimentoRoute,
+  AuthenticatedAppAutomacoesRoute: AuthenticatedAppAutomacoesRoute,
+  AuthenticatedAppCatalogoRoute: AuthenticatedAppCatalogoRoute,
+  AuthenticatedAppComercialRoute: AuthenticatedAppComercialRoute,
   AuthenticatedAppConfiguracoesRoute: AuthenticatedAppConfiguracoesRoute,
   AuthenticatedAppConteudoRoute: AuthenticatedAppConteudoRoute,
+  AuthenticatedAppCrmRoute: AuthenticatedAppCrmRoute,
   AuthenticatedAppDevRoute: AuthenticatedAppDevRoute,
   AuthenticatedAppEconomiaRoute: AuthenticatedAppEconomiaRoute,
+  AuthenticatedAppFunilRoute: AuthenticatedAppFunilRoute,
   AuthenticatedAppHistoricoRoute: AuthenticatedAppHistoricoRoute,
   AuthenticatedAppMusicaRoute: AuthenticatedAppMusicaRoute,
   AuthenticatedAppPainelRoute: AuthenticatedAppPainelRoute,
   AuthenticatedAppPesquisaRoute: AuthenticatedAppPesquisaRoute,
+  AuthenticatedAppPrivacidadeRoute: AuthenticatedAppPrivacidadeRoute,
+  AuthenticatedAppPropostasRoute: AuthenticatedAppPropostasRoute,
   AuthenticatedAppPublicacoesRoute: AuthenticatedAppPublicacoesRoute,
   AuthenticatedAppStudioRoute: AuthenticatedAppStudioRoute,
   AuthenticatedAppTendenciasRoute: AuthenticatedAppTendenciasRoute,
   AuthenticatedAppVendasRoute: AuthenticatedAppVendasRoute,
+  AuthenticatedAppAgentesAgentIdRoute: AuthenticatedAppAgentesAgentIdRoute,
+  AuthenticatedAppProductHandleRoute: AuthenticatedAppProductHandleRoute,
 }
 
 const AuthenticatedAppRouteRouteWithChildren =

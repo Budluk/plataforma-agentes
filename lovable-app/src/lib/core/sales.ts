@@ -7,7 +7,7 @@ export { round2 };
 // Product name: words separated by a single space. `\s` accepted newlines and tabs,
 // and `$` accepted a trailing break; anchoring keeps the field on one line, without
 // borders or repeated spaces.
-export const SAFE_TEXT = /^[\p{L}\p{N}_\-./]+(?: [\p{L}\p{N}_\-./]+)*$/u;
+export const SAFE_TEXT = /^[\p{L}\p{N}_\-.\/]+(?: [\p{L}\p{N}_\-.\/]+)*$/u;
 export const MAX_TARGET_MARGIN_PCT = 95;
 
 export const SalesRequest = z

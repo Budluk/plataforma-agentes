@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { zodValidator } from "@tanstack/zod-adapter";
 import { useState } from "react";
 import { Send, ShieldCheck, RefreshCw, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
@@ -14,6 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 
 const publicationsQuery = queryOptions({ queryKey: ["publications"], queryFn: () => listPublications() });
 export const Route = createFileRoute("/_authenticated/_app/publicacoes")({
+  validateSearch: zodValidator(z.object({q:z.string().optional(),stage:z.string().optional()})),
   head: () => pageHead("Publicações — CentralIA", "Conteúdos aprovados, etapas auditadas e liberação independente para o site."),
   loader: ({ context }) => context.queryClient.ensureQueryData(publicationsQuery), component: Publications,
 });
@@ -24,7 +27,10 @@ function Publications() {
   const qc = useQueryClient();
   const publish = useServerFn(publishSavedContent);
   const request = useServerFn(requestSavedApproval);
-  const [filter, setFilter] = useState("approved");
+  const search = Route.useSearch();
+  const navigate=Route.useNavigate();
+  const filter = search.stage??"all";
+  const setFilter=(stage:string)=>void navigate({search:{...search,stage},replace:true});
   const [selected, setSelected] = useState<(typeof data.items)[number] | null>(null);
   const [confirm, setConfirm] = useState("");
   const refresh = () => { qc.invalidateQueries({ queryKey: ["publications"] }); qc.invalidateQueries({ queryKey: ["approvals"] }); qc.invalidateQueries({ queryKey: ["audit"] }); qc.invalidateQueries({ queryKey: ["site-publications"] }); };
@@ -33,11 +39,14 @@ function Publications() {
     return publish({ data: { draftId: selected.draft.id, approvalId: selected.approval.id, confirm } });
   }, onSuccess: () => { setSelected(null); setConfirm(""); toast.success("Conteúdo liberado para o site e registrado na auditoria."); }, onError: (e) => toast.error(e.message), onSettled: refresh });
   const renew = useMutation({ mutationFn: (draftId: number) => request({ data: { draftId } }), onSuccess: (r) => toast.success(`Pedido #${r.approval_id} pronto para aprovação.`), onError: (e) => toast.error(e.message), onSettled: refresh });
-  const items = data.items.filter((i) => filter === "all" || (filter === "published" ? !!i.publication : !i.publication && !!i.approval?.decided_by && ["approved", "used"].includes(i.approval.status)));
+  const stateOf=(i:(typeof data.items)[number])=>i.publication?"published":i.approval?.expires_ts && i.approval.expires_ts>data.now&&i.approval.status==="approved"?"approved":i.approval?.expires_ts && i.approval.expires_ts>data.now&&i.approval.status==="pending"?"pending":"review";
+  const items=data.items.filter(i=>(filter==="all"||stateOf(i)===filter)&&`${i.draft.hook} ${i.draft.caption} ${i.draft.tema} ${i.draft.persona_id}`.toLocaleLowerCase('pt-BR').includes((search.q??'').toLocaleLowerCase('pt-BR')));
   return <>
     <PageHeader eyebrow="distribuição" title="Publicações" />
+    <p className="mb-4 text-sm text-muted-foreground">Revise título, legenda e texto completo antes de pedir aprovação. Conteúdo salvo e aprovado não é editado aqui, preservando a aprovação original. Redes sociais continuam simuladas.</p>
+    <Input aria-label="Buscar conteúdos" placeholder="Buscar por tema, texto ou persona" value={search.q??""} onChange={e=>void navigate({search:{...search,q:e.target.value},replace:true})} className="mb-4"/>
     <div className="mb-6 flex flex-wrap items-center gap-2">
-      {[["approved", "Aprovados"], ["published", "No site"], ["all", "Todos os conteúdos"]].map(([value, label]) => <Button key={value} size="sm" variant={filter === value ? "signal" : "outline"} onClick={() => setFilter(value ?? "all")}>{label}</Button>)}
+      {[["all", "Todos os conteúdos"], ["review", "Precisa revisar"], ["pending", "Aguardando aprovação"], ["approved", "Aprovados"], ["published", "No site"]].map(([value, label]) => <Button key={value} size="sm" variant={filter === value ? "signal" : "outline"} onClick={() => setFilter(value ?? "all")}>{label} ({data.items.filter(i=>value==="all"||stateOf(i)===value).length})</Button>)}
       <Button asChild variant="outline" size="sm"><Link to="/site"><ExternalLink />Abrir site</Link></Button>
       <Button variant="ghost" size="icon" aria-label="Atualizar publicações" title="Atualizar publicações" onClick={refresh}><RefreshCw /></Button>
     </div>

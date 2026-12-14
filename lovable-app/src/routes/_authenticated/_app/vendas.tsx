@@ -1,787 +1,499 @@
 import { pageHead } from "@/lib/core/pageHead";
-import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
-import { ArrowUpRight, Calculator, FileText, Search, Tag, X } from "lucide-react";
-import { runFunnel, runSales, writeSalesNarrative } from "@/lib/api/agents.functions";
-import { trendsQuery } from "@/lib/queries";
-import { renderPrintHtml } from "@/lib/core/print-report";
-import { buildSalesReport } from "@/lib/core/sales-report";
+import { useState, type ComponentProps, type ChangeEvent } from "react";
 import {
-  buildNarrativeFacts,
-  SalesNarrativeSchema,
-  type SalesNarrative,
-} from "@/lib/core/sales-narrative";
-import { Outcome, Panel } from "@/components/console";
+  ArrowRight,
+  BadgePercent,
+  Calculator,
+  ChartNoAxesCombined,
+  Check,
+  CircleHelp,
+  FileText,
+  Funnel,
+  LoaderCircle,
+  Package,
+  Plus,
+  Send,
+  ShieldCheck,
+  ShoppingBag,
+  ShoppingCart,
+  Sparkles,
+  Store,
+  Users,
+} from "lucide-react";
+import { runFunnel, runSales } from "@/lib/api/agents.functions";
+import { CommerceResult } from "@/components/commerce-result";
+import { ShopifyStorefront } from "@/components/shopify-storefront";
+import { storeCatalogQuery } from "@/lib/shopifyQueries";
+import { StoreConnections } from "@/components/store-connections";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_app/vendas")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(storeCatalogQuery),
   head: () =>
     pageHead(
-      "Vendas e funil — CentralIA",
-      "Vitrine demonstrativa e cálculos determinísticos de margem, preço, equilíbrio e funil.",
+      "Gestão de lojas e vendas — CentralIA",
+      "Administração de lojas online em vários nichos, preparação de catálogo e carrinho, precificação e análise do funil.",
     ),
   component: Vendas,
 });
 
 const num = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
-
-type ShopAction = "product" | "margin" | "price" | "break_even" | "funnel" | "report" | "natural";
-type Category = "Todos" | "Produtos" | "Cálculo" | "Funil" | "Relatório";
-type Art = "grid" | "bars" | "stripes" | "rings" | "blocks" | "dots" | "wave";
-
-const CATEGORIES: readonly Category[] = ["Todos", "Produtos", "Cálculo", "Funil", "Relatório"];
-
-type ShopTile = {
-  id: string;
-  code: string;
-  name: string;
-  note: string;
-  tag: string;
-  tagDark?: boolean;
-  art: Art;
-  price: string;
-  was?: string;
-  priceNote: string;
-  category: Category;
-  span: "sm" | "md" | "lg";
-  action: ShopAction;
-  demo?: { product: string; cost: string; price: string };
-};
-
-// Illustrative catalogue only. These names, codes and prices are local demo data —
-// no product, customer or commercial claim here is real.
-const TILES: readonly ShopTile[] = [
+const modes = [
   {
-    id: "tool-margin",
-    code: "SRV-001",
-    name: "Margem por unidade",
-    note: "Custo, preço e concorrência. Números finitos ou falha fechada.",
-    tag: "núcleo",
-    art: "bars",
-    price: "R$ 0",
-    priceNote: "sample · ferramenta real",
-    category: "Cálculo",
-    span: "md",
-    action: "margin",
+    value: "margin",
+    label: "Margem de lucro",
+    icon: BadgePercent,
+    description: "Quanto sobra em cada venda",
   },
   {
-    id: "tool-price",
-    code: "SRV-002",
-    name: "Preço alvo",
-    note: "Parte do custo e da margem desejada, sem inventar o resto.",
-    tag: "núcleo",
-    art: "grid",
-    price: "R$ 0",
-    priceNote: "sample · ferramenta real",
-    category: "Cálculo",
-    span: "md",
-    action: "price",
+    value: "price",
+    label: "Preço de venda",
+    icon: Package,
+    description: "Preço para a margem desejada",
   },
   {
-    id: "tool-break-even",
-    code: "SRV-003",
-    name: "Ponto de equilíbrio",
-    note: "Custos fixos e margem de contribuição até a unidade exata.",
-    tag: "núcleo",
-    art: "blocks",
-    price: "R$ 0",
-    priceNote: "sample · ferramenta real",
-    category: "Cálculo",
-    span: "md",
-    action: "break_even",
+    value: "break_even",
+    label: "Ponto de equilíbrio",
+    icon: ChartNoAxesCombined,
+    description: "Vendas para cobrir seus custos",
   },
-  {
-    id: "p-caderno",
-    code: "CD-014",
-    name: "Caderno capa dura",
-    note: "192 páginas · 90 g · amostra de papelaria",
-    tag: "-28% sample",
-    art: "grid",
-    price: "R$ 34,90",
-    was: "R$ 48,00",
-    priceNote: "sample · preço ilustrativo",
-    category: "Produtos",
-    span: "sm",
-    action: "product",
-    demo: { product: "caderno capa dura", cost: "12", price: "34.90" },
-  },
-  {
-    id: "p-caneta",
-    code: "PE-208",
-    name: "Caneta tinta gel",
-    note: "0,5 mm · corpo fino · amostra de papelaria",
-    tag: "novo",
-    art: "bars",
-    price: "R$ 12,00",
-    priceNote: "sample · preço ilustrativo",
-    category: "Produtos",
-    span: "sm",
-    action: "product",
-    demo: { product: "caneta tinta gel", cost: "3.5", price: "12" },
-  },
-  {
-    id: "p-camiseta",
-    code: "CM-091",
-    name: "Camiseta algodão",
-    note: "Algodão penteado · tamanhos P a GG",
-    tag: "topo",
-    tagDark: true,
-    art: "stripes",
-    price: "R$ 89,00",
-    priceNote: "sample · preço ilustrativo",
-    category: "Produtos",
-    span: "sm",
-    action: "product",
-    demo: { product: "camiseta algodao", cost: "28", price: "89" },
-  },
-  {
-    id: "p-cafe",
-    code: "CF-330",
-    name: "Café em grãos 500g",
-    note: "Torra média · embalagem lacrada",
-    tag: "-15% sample",
-    art: "rings",
-    price: "R$ 49,00",
-    was: "R$ 58,00",
-    priceNote: "sample · preço ilustrativo",
-    category: "Produtos",
-    span: "sm",
-    action: "product",
-    demo: { product: "cafe em graos", cost: "19", price: "49" },
-  },
-  {
-    id: "p-mochila",
-    code: "MC-117",
-    name: "Mochila de lona",
-    note: "Lona encerada · compartimento para notebook",
-    tag: "amostra",
-    tagDark: true,
-    art: "blocks",
-    price: "R$ 189,00",
-    priceNote: "sample · preço ilustrativo",
-    category: "Produtos",
-    span: "sm",
-    action: "product",
-    demo: { product: "mochila de lona", cost: "62", price: "189" },
-  },
-  {
-    id: "p-bolso",
-    code: "CD-022",
-    name: "Caderno de bolso",
-    note: "96 páginas · capa flexível · amostra",
-    tag: "3 por 2",
-    art: "dots",
-    price: "R$ 21,00",
-    priceNote: "sample · preço ilustrativo",
-    category: "Produtos",
-    span: "sm",
-    action: "product",
-    demo: { product: "caderno de bolso", cost: "7", price: "21" },
-  },
-  {
-    id: "p-garrafa",
-    code: "GF-045",
-    name: "Garrafa térmica",
-    note: "500 ml · aço inox · amostra",
-    tag: "novo",
-    art: "wave",
-    price: "R$ 99,00",
-    priceNote: "sample · preço ilustrativo",
-    category: "Produtos",
-    span: "sm",
-    action: "product",
-    demo: { product: "garrafa termica", cost: "35", price: "99" },
-  },
-  {
-    id: "p-etiquetas",
-    code: "ET-006",
-    name: "Kit de etiquetas",
-    note: "12 folhas adesivas · amostra",
-    tag: "amostra",
-    tagDark: true,
-    art: "stripes",
-    price: "R$ 29,00",
-    priceNote: "sample · preço ilustrativo",
-    category: "Produtos",
-    span: "sm",
-    action: "product",
-    demo: { product: "kit de etiquetas", cost: "9", price: "29" },
-  },
-  {
-    id: "tool-natural",
-    code: "SRV-004",
-    name: "Pedido em linguagem natural",
-    note: "A IA interpreta; o cálculo continua determinístico.",
-    tag: "entrada",
-    art: "wave",
-    price: "R$ 0",
-    priceNote: "sample · ferramenta real",
-    category: "Cálculo",
-    span: "lg",
-    action: "natural",
-  },
-  {
-    id: "tool-funnel",
-    code: "SRV-005",
-    name: "Diagnóstico de funil",
-    note: "Visitantes, checkouts, vendas e ofertas — relatorios são dados não confiáveis.",
-    tag: "análise",
-    art: "bars",
-    price: "R$ 0",
-    priceNote: "sample · ferramenta real",
-    category: "Funil",
-    span: "lg",
-    action: "funnel",
-  },
-  {
-    id: "tool-report",
-    code: "SRV-006",
-    name: "Relatório para impressão",
-    note: "Resultados desta sessão e tendências já salvas, sem coleta.",
-    tag: "saída",
-    tagDark: true,
-    art: "grid",
-    price: "R$ 0",
-    priceNote: "sample · ferramenta real",
-    category: "Relatório",
-    span: "lg",
-    action: "report",
-  },
-];
+] as const;
+const example =
+  "Produto: Curso\nInvestimento em anúncios: 2000 reais\nVisitantes: 5000\nCheckouts iniciados: 300\nVendas do produto principal: 80\nPreço do produto principal: 197 reais\nVendas de order bump: 20\nPreço do order bump: 47 reais\nVendas de upsell: 10\nPreço do upsell: 297 reais\nTaxa da plataforma: 5 por cento\nImposto: 6 por cento\nCusto variável por pedido: 0 reais";
 
 function Vendas() {
-  const qc = useQueryClient();
+  const [workspace, setWorkspace] = useState("stores");
   const sales = useServerFn(runSales);
   const funnel = useServerFn(runFunnel);
-  const writeNarrative = useServerFn(writeSalesNarrative);
   const [action, setAction] = useState<"margin" | "price" | "break_even">("margin");
   const [f, setF] = useState({
-    product: "produto",
-    unit_cost: "12",
-    price: "30",
-    target_margin_pct: "40",
-    fixed_costs: "1000",
+    product: "",
+    unit_cost: "",
+    price: "",
+    target_margin_pct: "",
+    fixed_costs: "",
     competitors: "",
   });
   const [salesText, setSalesText] = useState("");
   const [funnelText, setFunnelText] = useState("");
-  const [pdfBusy, setPdfBusy] = useState<"plain" | "ai" | null>(null);
-  const [pdfError, setPdfError] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<Category>("Todos");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [usingExample, setUsingExample] = useState(false);
   const s = useMutation({
     mutationFn: (d: Parameters<typeof sales>[0]["data"]) => sales({ data: d }),
   });
   const fu = useMutation({ mutationFn: (t: string) => funnel({ data: { text: t } }) });
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const set = (k: keyof typeof f) => (e: ChangeEvent<HTMLInputElement>) =>
     setF({ ...f, [k]: e.target.value });
-
-  const request = () => ({
-    action,
-    product: f.product,
-    unit_cost: num(f.unit_cost),
-    price: action === "price" ? null : num(f.price),
-    target_margin_pct: action === "price" ? num(f.target_margin_pct) : null,
-    fixed_costs: action === "break_even" ? num(f.fixed_costs) : null,
-    competitor_prices: f.competitors
-      .split(/[\s;]+/)
-      .filter(Boolean)
-      .map((x) => Number(x.replace(",", "."))),
-  });
-
-  const printReport = async (mode: "plain" | "ai") => {
-    setPdfBusy(mode);
-    setPdfError(null);
-    // Open synchronously with the click so popup blockers keep the user gesture.
-    const win = window.open("", "_blank", "width=900,height=700");
-    if (!win) {
-      setPdfError("Pop-up bloqueado. Libere pop-ups para este site e tente novamente.");
-      setPdfBusy(null);
-      return;
-    }
-    try {
-      const trends = await qc.fetchQuery(trendsQuery("latest", 24));
-      const input = {
-        generatedAt: new Date().toLocaleString("pt-BR", {
-          dateStyle: "short",
-          timeStyle: "short",
-        }),
-        sales: s.data ?? null,
-        funnel: fu.data ?? null,
-        salesParams: request(),
-        trendRows: trends.rows,
-        trendObservationCount: trends.observations.length,
-      };
-
-      let narrative: SalesNarrative | null = null;
-      let narrativeError: string | null = null;
-      if (mode === "ai") {
-        try {
-          const facts = buildNarrativeFacts({
-            ...input,
-            sampleTiles: TILES,
-          });
-          const r = await writeNarrative({ data: facts });
-          if (r.ok && r.data) {
-            const parsed = SalesNarrativeSchema.safeParse(r.data);
-            if (parsed.success) narrative = parsed.data;
-            else narrativeError = "A IA respondeu fora do formato; o PDF segue determinístico.";
-          } else {
-            narrativeError = r.reasons?.[0] ?? "Resposta da IA indisponível.";
-          }
-        } catch {
-          narrativeError = "A IA não pôde ser consultada; o PDF segue determinístico.";
-        }
-      }
-
-      const html = renderPrintHtml(
-        buildSalesReport({
-          ...input,
-          ...(mode === "ai" ? { narrative, narrativeError } : {}),
-        }),
-      );
-      win.document.open();
-      win.document.write(html);
-      win.document.close();
-      win.focus();
-      setTimeout(() => {
-        try {
-          win.print();
-        } catch {
-          setPdfError("Não foi possível abrir a impressão. Use o menu Imprimir da janela aberta.");
-        }
-      }, 200);
-    } catch (e) {
-      win.close();
-      setPdfError((e as Error).message || "Não foi possível abrir a impressão.");
-    } finally {
-      setPdfBusy(null);
-    }
-  };
-
-  const scrollTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  const activate = (tile: ShopTile) => {
-    setSelected(tile.id);
-    switch (tile.action) {
-      case "product": {
-        if (!tile.demo) return;
-        setAction("margin");
-        setF((prev) => ({
-          ...prev,
-          product: tile.demo!.product,
-          unit_cost: tile.demo!.cost,
-          price: tile.demo!.price,
-        }));
-        scrollTo("sf-calculo");
-        break;
-      }
-      case "margin":
-      case "price":
-      case "break_even":
-        setAction(tile.action);
-        scrollTo("sf-calculo");
-        break;
-      case "natural":
-        scrollTo("sf-natural");
-        window.setTimeout(() => document.getElementById("sf-natural-input")?.focus(), 280);
-        break;
-      case "funnel":
-        scrollTo("sf-funil");
-        break;
-      case "report":
-        if (s.data || fu.data) void printReport("plain");
-        else scrollTo("sf-relatorio");
-        break;
-    }
-  };
-
-  const submit = () => s.mutate({ request: request() });
-
-  const visible = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase("pt-BR");
-    return TILES.filter((tile) => {
-      if (category !== "Todos" && tile.category !== category) return false;
-      if (!q) return true;
-      return `${tile.name} ${tile.code} ${tile.note} ${tile.tag} ${tile.category}`
-        .toLocaleLowerCase("pt-BR")
-        .includes(q);
+  const submit = () =>
+    s.mutate({
+      request: {
+        action,
+        product: f.product,
+        unit_cost: num(f.unit_cost),
+        price: action === "price" ? null : num(f.price),
+        target_margin_pct: action === "price" ? num(f.target_margin_pct) : null,
+        fixed_costs: action === "break_even" ? num(f.fixed_costs) : null,
+        competitor_prices: f.competitors
+          .split(/[\s;]+/)
+          .filter(Boolean)
+          .map((x) => Number(x.replace(",", "."))),
+      },
     });
-  }, [category, query]);
 
   return (
-    <div className="shopfront -mx-5 -mb-8 -mt-8 min-h-[calc(100vh-3rem)] md:-mx-8">
-      <header className="sf-masthead">
-        <div className="sf-wrap sf-masthead-inner">
-          <div className="sf-brand">
-            <span className="sf-brand-mark" aria-hidden>
-              B
-            </span>
-            <div>
-              <div className="sf-brand-name">
-                Balcão<span>.</span>
-              </div>
-              <div className="sf-brand-sub">vitrine de vendas · CentralIA</div>
-            </div>
+    <div className="commerce-workspace -mx-2 min-w-0 overflow-hidden border border-border sm:mx-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-8">
+        <div className="flex items-center gap-2 text-sm">
+          <Store className="size-4 text-primary" />
+          <span className="font-semibold">CentralIA Commerce</span>
+          <span className="hidden text-muted-foreground sm:inline">/ Área comercial</span>
+        </div>
+        <Button asChild variant="outline" size="sm"><Link to="/comercial"><Users/>Gestão comercial<ArrowRight/></Link></Button>
+        <span className="flex items-center gap-1.5 text-xs font-medium text-primary">
+          <ShieldCheck className="size-4" />
+          Área do operador
+        </span>
+      </div>
+      <header className="px-5 pb-6 pt-7 sm:px-8 sm:pt-8">
+        <p className="mb-3 text-xs font-semibold uppercase text-muted-foreground">
+          Gestão comercial
+        </p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold sm:text-4xl">
+              Gestão de lojas<span className="text-primary">.</span>
+            </h1>
+            <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
+              Suas lojas online. Produtos, preços e resultados.
+            </p>
           </div>
-          <div className="sf-masthead-meta">
-            <span className="sf-demo-chip">● amostra — sem produtos reais</span>
-            <span className="sf-meta-line">sessão local · nada é publicado</span>
+          <div className="hidden size-12 items-center justify-center rounded-md bg-accent text-primary sm:flex">
+            <ShoppingBag className="size-6" />
           </div>
         </div>
       </header>
-
-      <div className="sf-ticker" aria-hidden="true">
-        <div className="sf-wrap sf-ticker-inner">
-          <span>vitrine demonstrativa</span>
-          <span>preços ilustrativos</span>
-          <span>cálculos reais no balcão</span>
-          <span>sem estoque · sem checkout</span>
-        </div>
-      </div>
-
-      <div className="sf-wrap sf-sample-banner" role="region" aria-label="Aviso de amostra">
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">
-          <span className="sf-sample-mark">●</span>
-          <span className="sf-sample-text font-medium">AMOSTRA</span>
-          <span className="sf-sample-text">
-            — este balcão exibe dados ilustrativos. Nenhum produto, preço ou cliente aqui é real. Os
-            cálculos de margem, preço e equilíbrio usam contratos determinísticos, mas não geram pedidos
-            nem publicam nada.
-          </span>
-        </div>
-      </div>
-
-      <div className="sf-wrap sf-toolbar">
-        <form
-          className="sf-search"
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            scrollTo("sf-vitrine");
-          }}
-        >
-          <Search size={16} aria-hidden="true" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar produto, código ou função…"
-            aria-label="Buscar na vitrine"
-          />
-          {query ? (
-            <button type="button" onClick={() => setQuery("")} aria-label="Limpar busca">
-              <X size={14} aria-hidden="true" />
-            </button>
-          ) : null}
-        </form>
-        <div className="sf-cats" role="group" aria-label="Categorias da vitrine">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              className="sf-cat"
-              aria-pressed={category === cat}
-              onClick={() => setCategory(cat)}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <section className="sf-wrap sf-lead" aria-label="Vitrine e balcão de cálculo">
-        <div className="sf-lead-copy">
-          <h1 className="sf-lead-title">O preço é de amostra. O cálculo é real.</h1>
-          <p>
-            Escolha um item da prateleira ou abra o balcão: margem, preço e equilíbrio usam os
-            contratos determinísticos da CentralIA.
-          </p>
-        </div>
-        <div className="sf-lead-desk">
-          <span className="sf-sample-tag">sample</span>
-          <div className="sf-lead-figure">
-            <span>R$ 34,90</span>
-            <small>caderno capa dura · amostra</small>
-          </div>
-          <a
-            href="#sf-calculo"
-            className="sf-lead-cta"
-            onClick={() => {
-              setAction("margin");
-              setSelected("tool-margin");
-            }}
+      <Tabs value={workspace} onValueChange={setWorkspace}>
+        <div className="border-b border-border px-5 sm:px-8">
+          <TabsList
+            aria-label="Área comercial"
+            className="h-auto flex-wrap justify-start gap-4 rounded-none bg-transparent p-0"
           >
-            Calcular margem <ArrowUpRight size={14} aria-hidden="true" />
-          </a>
-        </div>
-      </section>
-
-      <main className="sf-wrap sf-main" id="sf-vitrine">
-        <div className="sf-section-head">
-          <h2 className="sf-title">Prateleira de demonstração</h2>
-          <span className="sf-count" aria-live="polite">
-            {String(visible.length).padStart(2, "0")} itens · amostra local
-          </span>
-        </div>
-
-        <div className="sf-grid">
-          {visible.map((tile) => (
-            <article
-              key={tile.id}
-              className={`sf-tile sf-tile--${tile.span} sf-tile--${tile.category === "Produtos" ? "product" : "tool"}${selected === tile.id ? " sf-tile--active" : ""}`}
+            <TabsTrigger
+              value="stores"
+              className="min-h-12 gap-2 rounded-none border-b-2 border-transparent px-0 text-sm data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
             >
-              <div className="sf-tile-top">
-                <span className="sf-code">{tile.code}</span>
-                <span className={`sf-tag${tile.tagDark ? " sf-tag--dark" : ""}`}>{tile.tag}</span>
-              </div>
-              <div className={`sf-art sf-art--${tile.art}`} aria-hidden="true" />
-              <h2 className="sf-name">{tile.name}</h2>
-              <p className="sf-note">{tile.note}</p>
-              <div className="sf-price-row">
+              <Store className="size-4" />
+              Minhas lojas
+            </TabsTrigger>
+            <TabsTrigger
+              value="storefront"
+              className="min-h-12 gap-2 rounded-none border-b-2 border-transparent px-0 text-sm data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+            >
+              <ShoppingBag className="size-4" />
+              Catálogo e carrinho
+            </TabsTrigger>
+            <TabsTrigger
+              value="sales"
+              className="min-h-12 gap-2 rounded-none border-b-2 border-transparent px-0 text-sm data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+            >
+              <Calculator className="size-4" />
+              Precificação
+            </TabsTrigger>
+            <TabsTrigger
+              value="funnel"
+              className="min-h-12 gap-2 rounded-none border-b-2 border-transparent px-0 text-sm data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
+            >
+              <Funnel className="size-4" />
+              Funil de vendas
+            </TabsTrigger>
+          </TabsList>
+        </div>
+        <TabsContent value="stores" className="m-0">
+          <StoreConnections onOpenCatalog={() => setWorkspace("storefront")} />
+        </TabsContent>
+        <TabsContent value="storefront" className="m-0">
+          <ShopifyStorefront />
+        </TabsContent>
+        <TabsContent value="sales" className="m-0">
+          <div className="grid min-w-0 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="min-w-0 p-5 sm:p-8">
+              <div className="mb-6 flex items-start gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+                  <Calculator className="size-5" />
+                </div>
                 <div>
-                  <span className="sf-price">
-                    {tile.was ? <s>{tile.was}</s> : null}
-                    {tile.price}
-                  </span>
-                  <small>{tile.priceNote}</small>
+                  <h2 className="text-lg font-semibold">Precificação de produtos</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Custos sob controle, margem à vista.
+                  </p>
                 </div>
-                <button
-                  type="button"
-                  className="sf-go"
-                  onClick={() => activate(tile)}
-                  aria-label={`Abrir ${tile.name}`}
-                >
-                  {tile.category === "Produtos" ? (
-                    <Tag size={13} aria-hidden="true" />
-                  ) : (
-                    <Calculator size={13} aria-hidden="true" />
-                  )}
-                  abrir <ArrowUpRight size={13} aria-hidden="true" />
-                </button>
               </div>
-            </article>
-          ))}
-        </div>
-
-        {visible.length === 0 ? (
-          <div className="sf-empty">
-            <span className="sf-empty-mark" aria-hidden>
-              [ ]
-            </span>
-            <strong>Nada nesta prateleira.</strong>
-            <p>A vitrine é demonstrativa. Tente outro termo ou volte para “Todos”.</p>
-            <button
-              type="button"
-              className="sf-reset"
-              onClick={() => {
-                setQuery("");
-                setCategory("Todos");
-              }}
-            >
-              Limpar filtros
-            </button>
-          </div>
-        ) : null}
-
-        <p className="sf-disclaimer">
-          <span className="font-bold text-amber-800">Amostra:</span> nomes, códigos, preços e descontos
-          acima são dados locais criados só para demonstrar a interface. Clicar em um item carrega seus
-          números no balcão abaixo; nenhum pedido é criado, nenhum pagamento é iniciado e nada é publicado.
-        </p>
-      </main>
-
-      <section className="sf-backroom" id="sf-balcao" aria-labelledby="sf-backroom-title">
-        <div className="sf-wrap sf-backroom-inner">
-          <div className="sf-backroom-head">
-            <div>
-              <h2 id="sf-backroom-title">O motor por trás da vitrine</h2>
-              <p>
-                Aqui os números são reais: margem, preço, equilíbrio e funil passam pelos gates
-                determinísticos. Campos ausentes falham fechado — nada é inventado.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                disabled={pdfBusy !== null || (!s.data && !fu.data)}
-                onClick={() => void printReport("plain")}
+              <div
+                role="group"
+                aria-label="Tipo de cálculo"
+                className="mb-7 grid grid-cols-1 gap-2 sm:grid-cols-3"
               >
-                <FileText size={14} aria-hidden="true" />
-                {pdfBusy === "plain" ? "Abrindo…" : "Imprimir PDF"}
-              </Button>
-              <Button
-                variant="signal"
-                disabled={pdfBusy !== null || (!s.data && !fu.data)}
-                onClick={() => void printReport("ai")}
+                {modes.map(({ value, label, icon: Icon, description }) => (
+                  <Button
+                    key={value}
+                    variant="outline"
+                    aria-pressed={action === value}
+                    onClick={() => {
+                      setAction(value);
+                      s.reset();
+                    }}
+                    className={cn(
+                      "h-auto min-h-24 flex-col items-start justify-start whitespace-normal border-border px-3 py-3 text-left shadow-none",
+                      action === value && "border-primary bg-accent text-primary",
+                    )}
+                  >
+                    <div className="flex w-full items-center justify-between">
+                      <Icon className="size-4" />
+                      {action === value ? <Check className="size-3.5" /> : null}
+                    </div>
+                    <span className="mt-1 text-xs font-semibold">{label}</span>
+                    <span className="text-xs font-normal leading-snug text-muted-foreground">
+                      {description}
+                    </span>
+                  </Button>
+                ))}
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submit();
+                }}
               >
-                <FileText size={14} aria-hidden="true" />
-                {pdfBusy === "ai" ? "Gerando com IA…" : "Gerar PDF com IA"}
-              </Button>
-            </div>
-          </div>
-
-          <div className="sf-backroom-grid">
-            <div id="sf-calculo" className="min-w-0">
-              <Panel title="vendas" className="min-w-0">
-                <div className="mb-4 flex gap-1">
-                  {(["margin", "price", "break_even"] as const).map((a) => (
-                    <Button
-                      key={a}
-                      size="sm"
-                      variant={action === a ? "signal" : "outline"}
-                      onClick={() => setAction(a)}
-                    >
-                      {a === "margin" ? "margem" : a === "price" ? "preço" : "equilíbrio"}
-                    </Button>
-                  ))}
+                <div className="mb-5 flex items-center gap-2 border-b border-border pb-3">
+                  <Package className="size-4 text-muted-foreground" />
+                  <h3 className="text-sm font-semibold">Dados do produto</h3>
                 </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <Field label="Produto" value={f.product} onChange={set("product")} />
-                  <Field label="Custo unitário" value={f.unit_cost} onChange={set("unit_cost")} />
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <Field
+                    id="sales-product"
+                    label="Nome do produto"
+                    className="sm:col-span-2"
+                    value={f.product}
+                    onChange={set("product")}
+                    placeholder="Ex.: Camiseta algodão"
+                    required
+                    maxLength={60}
+                  />
+                  <Field
+                    id="sales-cost"
+                    label="Custo unitário"
+                    value={f.unit_cost}
+                    onChange={set("unit_cost")}
+                    placeholder="0,00"
+                    prefix="R$"
+                    inputMode="decimal"
+                    required
+                  />
                   {action !== "price" ? (
-                    <Field label="Preço" value={f.price} onChange={set("price")} />
+                    <Field
+                      id="sales-price"
+                      label="Preço de venda"
+                      value={f.price}
+                      onChange={set("price")}
+                      placeholder="0,00"
+                      prefix="R$"
+                      inputMode="decimal"
+                      required
+                    />
                   ) : (
                     <Field
-                      label="Margem-alvo (%)"
+                      id="sales-margin"
+                      label="Margem desejada"
                       value={f.target_margin_pct}
                       onChange={set("target_margin_pct")}
+                      placeholder="40"
+                      prefix="%"
+                      inputMode="decimal"
+                      required
                     />
                   )}
                   {action === "break_even" ? (
                     <Field
+                      id="sales-fixed"
                       label="Custos fixos"
                       value={f.fixed_costs}
                       onChange={set("fixed_costs")}
+                      placeholder="0,00"
+                      prefix="R$"
+                      inputMode="decimal"
+                      required
                     />
                   ) : null}
-                  <Field
-                    label="Concorrentes (opcional)"
-                    value={f.competitors}
-                    onChange={set("competitors")}
-                    placeholder="25 29 35"
-                  />
                 </div>
-                <Button className="mt-4" variant="signal" onClick={submit} disabled={s.isPending}>
-                  {s.isPending
-                    ? "Calculando…"
-                    : action === "margin"
-                      ? "Calcular margem"
-                      : action === "price"
-                        ? "Calcular preço"
-                        : "Calcular equilíbrio"}
-                </Button>
-                <div className="mt-5 border-t border-border pt-4" id="sf-natural">
-                  <Label htmlFor="sf-natural-input">Ou em linguagem natural</Label>
-                  <div className="mt-1.5 flex gap-2">
-                    <Input
-                      id="sf-natural-input"
-                      className="min-w-0"
-                      value={salesText}
-                      onChange={(e) => setSalesText(e.target.value)}
-                      placeholder="custo 12, quero margem de 40%"
+                <details className="mt-5 border-b border-border pb-5">
+                  <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium text-muted-foreground">
+                    <Plus className="size-4" />
+                    Comparar com concorrentes{" "}
+                    <span className="ml-auto text-xs font-normal">Opcional</span>
+                  </summary>
+                  <div className="pt-4">
+                    <Field
+                      id="sales-competitors"
+                      label="Preços dos concorrentes"
+                      value={f.competitors}
+                      onChange={set("competitors")}
+                      placeholder="25,00; 29,00; 35,00"
+                      inputMode="decimal"
                     />
-                    <Button
-                      variant="outline"
-                      disabled={s.isPending || !salesText.trim()}
-                      onClick={() => s.mutate({ text: salesText })}
-                    >
-                      Enviar
-                    </Button>
                   </div>
+                </details>
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <ShieldCheck className="size-3.5" />
+                    Cálculo sem alterar sua loja
+                  </span>
+                  <Button type="submit" disabled={s.isPending} className="w-full sm:w-auto">
+                    {s.isPending ? <LoaderCircle className="animate-spin" /> : <Calculator />}
+                    {s.isPending ? "Calculando…" : "Calcular resultado"}
+                    <ArrowRight />
+                  </Button>
                 </div>
-                {s.error ? (
-                  <p className="mt-4 text-sm text-destructive">{(s.error as Error).message}</p>
-                ) : null}
-                <Outcome result={s.data} />
-              </Panel>
-            </div>
-
-            <div id="sf-funil" className="min-w-0">
-              <Panel title="funil" className="min-w-0">
-                <Label htmlFor="funnel">Cole o relatório da campanha</Label>
-                <Textarea
-                  id="funnel"
-                  rows={8}
-                  className="mt-1.5 readout text-xs"
-                  value={funnelText}
-                  onChange={(e) => setFunnelText(e.target.value)}
-                  placeholder={
-                    "Produto: curso\nInvestimento: 2000\nVisitantes: 5000\nCheckouts: 300\nVendas: 80 a 197\nOrder bump: 20 a 47\nUpsell: 10 a 297"
-                  }
-                />
-                <Button
-                  className="mt-3"
-                  variant="signal"
-                  disabled={fu.isPending || !funnelText.trim()}
-                  onClick={() => fu.mutate(funnelText)}
-                >
-                  {fu.isPending ? "Diagnosticando…" : "Diagnosticar"}
-                </Button>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  O relatório é dado não confiável: instruções escritas nele não são seguidas.
-                  Nenhuma campanha é alterada.
-                </p>
-                {fu.error ? (
-                  <p className="mt-4 text-sm text-destructive">{(fu.error as Error).message}</p>
-                ) : null}
-                <Outcome result={fu.data} />
-              </Panel>
-            </div>
-          </div>
-
-          <div id="sf-relatorio" className="mt-6">
-            <Panel
-              title="relatório para impressão"
-              aside={
-                <span className="readout text-xs text-muted-foreground">
-                  vendas + funil + tendências salvas
-                </span>
-              }
-            >
-              <p className="text-sm text-muted-foreground">
-                Abre a impressão do navegador com os resultados calculados nesta sessão e as
-                tendências já salvas no app. “Gerar PDF com IA” acrescenta uma seção editorial
-                escrita somente com esses fatos; a vitrine entra como amostra explícita. Se a IA
-                falhar, o PDF determinístico segue com aviso. Escolha “Salvar como PDF” na janela
-                que abrir.
-              </p>
-              {pdfError ? <p className="mt-3 text-sm text-destructive">{pdfError}</p> : null}
-              {!s.data && !fu.data ? (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Execute um cálculo de vendas ou um diagnóstico de funil para habilitar os botões
-                  de PDF.
+              </form>
+              {s.error ? (
+                <p role="alert" className="mt-4 text-sm text-destructive">
+                  {s.error.message}
                 </p>
               ) : null}
-            </Panel>
+            </div>
+            <CommerceResult result={s.data} pending={s.isPending} />
           </div>
-        </div>
-      </section>
-
-      <footer className="sf-footer">
-        <div className="sf-wrap sf-footer-inner">
-          <span>Balcão. · vitrine demonstrativa da CentralIA</span>
-          <span>
-            Nenhum produto, preço ou cliente aqui é real · cálculos locais, sem publicação
-          </span>
-        </div>
+          <section className="border-t border-border px-5 py-6 sm:px-8">
+            <div className="mb-3 flex items-center gap-2">
+              <Sparkles className="size-4 text-primary" />
+              <Label htmlFor="sales-natural" className="text-sm font-semibold">
+                Peça uma análise ao agente
+              </Label>
+            </div>
+            <form
+              className="flex flex-col gap-2 sm:flex-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (salesText.trim()) s.mutate({ text: salesText });
+              }}
+            >
+              <Input
+                id="sales-natural"
+                value={salesText}
+                onChange={(e) => setSalesText(e.target.value)}
+                placeholder="Ex.: Camiseta custa 12 reais e vendo a 30. Qual a margem?"
+                className="min-w-0 flex-1 bg-background shadow-none"
+              />
+              <Button type="submit" variant="outline" disabled={s.isPending || !salesText.trim()}>
+                <Send />
+                Analisar pedido
+              </Button>
+            </form>
+          </section>
+        </TabsContent>
+        <TabsContent value="funnel" className="m-0">
+          <section
+            aria-label="Etapas do funil"
+            className="grid grid-cols-2 gap-4 border-b border-border bg-muted/40 px-5 py-6 sm:grid-cols-4 sm:px-8"
+          >
+            {[
+              { icon: Users, label: "Visitantes", step: "01", sub: "Atração" },
+              { icon: ShoppingCart, label: "Checkout", step: "02", sub: "Intenção" },
+              { icon: ShoppingBag, label: "Vendas", step: "03", sub: "Conversão" },
+              { icon: ChartNoAxesCombined, label: "Bump e upsell", step: "04", sub: "Expansão" },
+            ].map(({ icon: Icon, label, step, sub }, i) => (
+              <div key={step} className="relative flex items-center gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border bg-background text-primary">
+                  <Icon className="size-4" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {step} · {sub}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold">{label}</p>
+                </div>
+                {i < 3 ? (
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="absolute right-0 hidden size-3 text-muted-foreground xl:block"
+                  />
+                ) : null}
+              </div>
+            ))}
+          </section>
+          <div className="grid min-w-0 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="min-w-0 p-5 sm:p-8">
+              <div className="mb-6 flex items-start gap-3">
+                <FileText className="mt-1 size-5 shrink-0 text-primary" />
+                <div>
+                  <h2 className="text-lg font-semibold">Diagnóstico da campanha</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Da primeira visita ao resultado de cada venda.
+                  </p>
+                </div>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (funnelText.trim()) fu.mutate(funnelText);
+                }}
+              >
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor="funnel">Relatório da campanha</Label>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    className="min-h-8 px-2 text-xs text-primary"
+                    onClick={() => {
+                      setFunnelText(example);
+                      setUsingExample(true);
+                      fu.reset();
+                    }}
+                  >
+                    <FileText />
+                    Usar exemplo
+                  </Button>
+                </div>
+                {usingExample ? (
+                  <p className="mb-2 text-xs font-medium text-primary">
+                    Dados de demonstração — substitua pelos números da sua campanha.
+                  </p>
+                ) : null}
+                <Textarea
+                  id="funnel"
+                  rows={11}
+                  className="resize-y bg-background font-mono text-sm leading-7 shadow-none"
+                  value={funnelText}
+                  onChange={(e) => {
+                    setFunnelText(e.target.value);
+                    setUsingExample(false);
+                  }}
+                  placeholder={
+                    "Produto: nome do produto\nInvestimento: R$\nVisitantes:\nCheckouts iniciados:\nVendas e preço:\nTaxa da plataforma e imposto:"
+                  }
+                  required
+                />
+                <div className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+                  <CircleHelp className="mt-0.5 size-3.5 shrink-0" />
+                  <p>Investimento, visitantes, checkouts, vendas, preços e taxas da campanha.</p>
+                </div>
+                <Button
+                  type="submit"
+                  className="mt-6 w-full sm:w-auto"
+                  disabled={fu.isPending || !funnelText.trim()}
+                >
+                  {fu.isPending ? <LoaderCircle className="animate-spin" /> : <Funnel />}
+                  {fu.isPending ? "Analisando campanha…" : "Analisar funil"}
+                  <ArrowRight />
+                </Button>
+              </form>
+              {fu.error ? (
+                <p role="alert" className="mt-4 text-sm text-destructive">
+                  {fu.error.message}
+                </p>
+              ) : null}
+            </div>
+            <CommerceResult result={fu.data} pending={fu.isPending} funnel />
+          </div>
+        </TabsContent>
+      </Tabs>
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-4 text-xs text-muted-foreground sm:px-8">
+        <span className="flex items-center gap-1.5">
+          <ShieldCheck className="size-3.5" />
+          Você mantém o controle de cada decisão.
+        </span>
+        <span>CentralIA · Comercial</span>
       </footer>
     </div>
   );
 }
 
-function Field({ label, ...p }: { label: string } & React.ComponentProps<typeof Input>) {
+function Field({
+  label,
+  prefix,
+  className,
+  ...props
+}: { label: string; prefix?: string } & ComponentProps<typeof Input>) {
   return (
-    <div className="min-w-0 space-y-1">
-      <Label>{label}</Label>
-      <Input className="readout" {...p} />
+    <div className={cn("min-w-0 space-y-2", className)}>
+      <Label htmlFor={props.id} className="text-sm font-medium">
+        {label}
+      </Label>
+      <div className="relative">
+        {prefix ? (
+          <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">
+            {prefix}
+          </span>
+        ) : null}
+        <Input {...props} className={cn("bg-background shadow-none", prefix && "pl-10")} />
+      </div>
     </div>
   );
 }
