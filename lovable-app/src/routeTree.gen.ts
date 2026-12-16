@@ -37,6 +37,8 @@ import { Route as AuthenticatedAppPublicacoesRouteImport } from './routes/_authe
 import { Route as AuthenticatedAppStudioRouteImport } from './routes/_authenticated/_app/studio'
 import { Route as AuthenticatedAppTendenciasRouteImport } from './routes/_authenticated/_app/tendencias'
 import { Route as AuthenticatedAppVendasRouteImport } from './routes/_authenticated/_app/vendas'
+import { Route as AuthenticatedAppAgentesIndexRouteImport } from './routes/_authenticated/_app/agentes/index'
+import { Route as AuthenticatedAppAgentesIdRouteImport } from './routes/_authenticated/_app/agentes/$id'
 import { Route as AuthenticatedAppAgentesAgentIdRouteImport } from './routes/_authenticated/_app/agentes_.$agentId'
 import { Route as AuthenticatedAppProductHandleRouteImport } from './routes/_authenticated/_app/product.$handle'
 import { Route as ApiPublicJobsTrendsReportRouteImport } from './routes/api/public/jobs/trends-report'
@@ -193,6 +195,18 @@ const AuthenticatedAppVendasRoute = AuthenticatedAppVendasRouteImport.update({
   path: '/vendas',
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
+const AuthenticatedAppAgentesIndexRoute =
+  AuthenticatedAppAgentesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAppAgentesRoute,
+  } as any)
+const AuthenticatedAppAgentesIdRoute =
+  AuthenticatedAppAgentesIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedAppAgentesRoute,
+  } as any)
 const AuthenticatedAppAgentesAgentIdRoute =
   AuthenticatedAppAgentesAgentIdRouteImport.update({
     id: '/agentes_/$agentId',
@@ -217,7 +231,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/site': typeof SiteRoute
-  '/agentes': typeof AuthenticatedAppAgentesRoute
+  '/agentes': typeof AuthenticatedAppAgentesRouteWithChildren
   '/aprovacoes': typeof AuthenticatedAppAprovacoesRoute
   '/atendimento': typeof AuthenticatedAppAtendimentoRoute
   '/automacoes': typeof AuthenticatedAppAutomacoesRoute
@@ -239,16 +253,17 @@ export interface FileRoutesByFullPath {
   '/studio': typeof AuthenticatedAppStudioRoute
   '/tendencias': typeof AuthenticatedAppTendenciasRoute
   '/vendas': typeof AuthenticatedAppVendasRoute
+  '/agentes/$id': typeof AuthenticatedAppAgentesIdRoute
   '/agentes/$agentId': typeof AuthenticatedAppAgentesAgentIdRoute
   '/product/$handle': typeof AuthenticatedAppProductHandleRoute
   '/api/public/jobs/trends-report': typeof ApiPublicJobsTrendsReportRoute
+  '/agentes/': typeof AuthenticatedAppAgentesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/site': typeof SiteRoute
-  '/agentes': typeof AuthenticatedAppAgentesRoute
   '/aprovacoes': typeof AuthenticatedAppAprovacoesRoute
   '/atendimento': typeof AuthenticatedAppAtendimentoRoute
   '/automacoes': typeof AuthenticatedAppAutomacoesRoute
@@ -270,9 +285,11 @@ export interface FileRoutesByTo {
   '/studio': typeof AuthenticatedAppStudioRoute
   '/tendencias': typeof AuthenticatedAppTendenciasRoute
   '/vendas': typeof AuthenticatedAppVendasRoute
+  '/agentes/$id': typeof AuthenticatedAppAgentesIdRoute
   '/agentes/$agentId': typeof AuthenticatedAppAgentesAgentIdRoute
   '/product/$handle': typeof AuthenticatedAppProductHandleRoute
   '/api/public/jobs/trends-report': typeof ApiPublicJobsTrendsReportRoute
+  '/agentes': typeof AuthenticatedAppAgentesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -282,7 +299,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/site': typeof SiteRoute
   '/_authenticated/_app': typeof AuthenticatedAppRouteRouteWithChildren
-  '/_authenticated/_app/agentes': typeof AuthenticatedAppAgentesRoute
+  '/_authenticated/_app/agentes': typeof AuthenticatedAppAgentesRouteWithChildren
   '/_authenticated/_app/aprovacoes': typeof AuthenticatedAppAprovacoesRoute
   '/_authenticated/_app/atendimento': typeof AuthenticatedAppAtendimentoRoute
   '/_authenticated/_app/automacoes': typeof AuthenticatedAppAutomacoesRoute
@@ -304,9 +321,11 @@ export interface FileRoutesById {
   '/_authenticated/_app/studio': typeof AuthenticatedAppStudioRoute
   '/_authenticated/_app/tendencias': typeof AuthenticatedAppTendenciasRoute
   '/_authenticated/_app/vendas': typeof AuthenticatedAppVendasRoute
+  '/_authenticated/_app/agentes/$id': typeof AuthenticatedAppAgentesIdRoute
   '/_authenticated/_app/agentes_/$agentId': typeof AuthenticatedAppAgentesAgentIdRoute
   '/_authenticated/_app/product/$handle': typeof AuthenticatedAppProductHandleRoute
   '/api/public/jobs/trends-report': typeof ApiPublicJobsTrendsReportRoute
+  '/_authenticated/_app/agentes/': typeof AuthenticatedAppAgentesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -337,16 +356,17 @@ export interface FileRouteTypes {
     | '/studio'
     | '/tendencias'
     | '/vendas'
+    | '/agentes/$id'
     | '/agentes/$agentId'
     | '/product/$handle'
     | '/api/public/jobs/trends-report'
+    | '/agentes/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/reset-password'
     | '/site'
-    | '/agentes'
     | '/aprovacoes'
     | '/atendimento'
     | '/automacoes'
@@ -368,9 +388,11 @@ export interface FileRouteTypes {
     | '/studio'
     | '/tendencias'
     | '/vendas'
+    | '/agentes/$id'
     | '/agentes/$agentId'
     | '/product/$handle'
     | '/api/public/jobs/trends-report'
+    | '/agentes'
   id:
     | '__root__'
     | '/'
@@ -401,9 +423,11 @@ export interface FileRouteTypes {
     | '/_authenticated/_app/studio'
     | '/_authenticated/_app/tendencias'
     | '/_authenticated/_app/vendas'
+    | '/_authenticated/_app/agentes/$id'
     | '/_authenticated/_app/agentes_/$agentId'
     | '/_authenticated/_app/product/$handle'
     | '/api/public/jobs/trends-report'
+    | '/_authenticated/_app/agentes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -613,6 +637,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppVendasRouteImport
       parentRoute: typeof AuthenticatedAppRouteRoute
     }
+    '/_authenticated/_app/agentes/': {
+      id: '/_authenticated/_app/agentes/'
+      path: '/'
+      fullPath: '/agentes/'
+      preLoaderRoute: typeof AuthenticatedAppAgentesIndexRouteImport
+      parentRoute: typeof AuthenticatedAppAgentesRoute
+    }
+    '/_authenticated/_app/agentes/$id': {
+      id: '/_authenticated/_app/agentes/$id'
+      path: '/$id'
+      fullPath: '/agentes/$id'
+      preLoaderRoute: typeof AuthenticatedAppAgentesIdRouteImport
+      parentRoute: typeof AuthenticatedAppAgentesRoute
+    }
     '/_authenticated/_app/agentes_/$agentId': {
       id: '/_authenticated/_app/agentes_/$agentId'
       path: '/agentes/$agentId'
@@ -637,8 +675,24 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedAppAgentesRouteChildren {
+  AuthenticatedAppAgentesIdRoute: typeof AuthenticatedAppAgentesIdRoute
+  AuthenticatedAppAgentesIndexRoute: typeof AuthenticatedAppAgentesIndexRoute
+}
+
+const AuthenticatedAppAgentesRouteChildren: AuthenticatedAppAgentesRouteChildren =
+  {
+    AuthenticatedAppAgentesIdRoute: AuthenticatedAppAgentesIdRoute,
+    AuthenticatedAppAgentesIndexRoute: AuthenticatedAppAgentesIndexRoute,
+  }
+
+const AuthenticatedAppAgentesRouteWithChildren =
+  AuthenticatedAppAgentesRoute._addFileChildren(
+    AuthenticatedAppAgentesRouteChildren,
+  )
+
 interface AuthenticatedAppRouteRouteChildren {
-  AuthenticatedAppAgentesRoute: typeof AuthenticatedAppAgentesRoute
+  AuthenticatedAppAgentesRoute: typeof AuthenticatedAppAgentesRouteWithChildren
   AuthenticatedAppAprovacoesRoute: typeof AuthenticatedAppAprovacoesRoute
   AuthenticatedAppAtendimentoRoute: typeof AuthenticatedAppAtendimentoRoute
   AuthenticatedAppAutomacoesRoute: typeof AuthenticatedAppAutomacoesRoute
@@ -665,7 +719,7 @@ interface AuthenticatedAppRouteRouteChildren {
 }
 
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
-  AuthenticatedAppAgentesRoute: AuthenticatedAppAgentesRoute,
+  AuthenticatedAppAgentesRoute: AuthenticatedAppAgentesRouteWithChildren,
   AuthenticatedAppAprovacoesRoute: AuthenticatedAppAprovacoesRoute,
   AuthenticatedAppAtendimentoRoute: AuthenticatedAppAtendimentoRoute,
   AuthenticatedAppAutomacoesRoute: AuthenticatedAppAutomacoesRoute,
