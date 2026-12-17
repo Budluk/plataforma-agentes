@@ -66,3 +66,4 @@ use the editor.
 - Keep real database permission regressions in src/test/*.database.sql and execute them through Cloud data-query tools inside rollback-contained transactions; fixtures must not become migrations or permanent auth accounts.
 
 - Follow-up and report rules live in core/followUp.ts; customer activities use authenticated tenant-scoped writes and existing audit triggers, never message delivery.
+- Profit planning uses core/profitability.ts; service packages use the guarded product RPC, keeping costs private and avoiding double taxation of final prices.

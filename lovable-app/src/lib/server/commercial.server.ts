@@ -11,6 +11,8 @@ export function commercialError(error: { message: string } | null) {
   const message = error.message;
   if (/kill_switch/.test(message)) throw new Error("O sistema está pausado. Nenhum registro foi alterado.");
   if (/approval|confirmation/.test(message)) throw new Error("A ação exige aprovação válida e confirmação SIM.");
+  if (/usdc_wallet_required/.test(message)) throw new Error("Configure a carteira pública e a rede antes de registrar recebimentos.");
+  if (/usdc_(address|network|amount|transaction)_invalid/.test(message)) throw new Error("Confira a rede, o endereço público, o valor e o hash da transação.");
   if (/catalog|price_table/.test(message)) throw new Error("Preço, quantidade, desconto ou condições não correspondem à tabela vigente.");
   if (/duplicate|unique/.test(message)) throw new Error("Já existe um registro com esse identificador.");
   if (/permission|membership|role|owned|owner/.test(message)) throw new Error("Você não tem permissão para esta ação na organização.");

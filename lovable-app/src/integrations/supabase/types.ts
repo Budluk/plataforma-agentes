@@ -2897,6 +2897,97 @@ export type Database = {
         }
         Relationships: []
       }
+      usdc_receipts: {
+        Row: {
+          amount_micros: number
+          confirmed_at: string
+          confirmed_by: string | null
+          created_at: string
+          id: string
+          network: string
+          organization_id: string
+          proposal_id: string | null
+          transaction_hash: string
+          wallet_address: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_micros: number
+          confirmed_at?: string
+          confirmed_by?: string | null
+          created_at?: string
+          id?: string
+          network: string
+          organization_id: string
+          proposal_id?: string | null
+          transaction_hash: string
+          wallet_address: string
+        }
+        Update: {
+          amount_micros?: number
+          confirmed_at?: string
+          confirmed_by?: string | null
+          created_at?: string
+          id?: string
+          network?: string
+          organization_id?: string
+          proposal_id?: string | null
+          transaction_hash?: string
+          wallet_address?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usdc_receipts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usdc_receipts_organization_id_proposal_id_fkey"
+            columns: ["organization_id", "proposal_id"]
+            isOneToOne: false
+            referencedRelation: "proposals"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      usdc_wallets: {
+        Row: {
+          address: string
+          created_at: string
+          network: string
+          organization_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          created_at?: string
+          network: string
+          organization_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          network?: string
+          organization_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usdc_wallets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -3143,6 +3234,16 @@ export type Database = {
         Args: { p_confirm: string; p_org: string }
         Returns: string
       }
+      commercial_confirm_usdc_receipt: {
+        Args: {
+          p_amount_micros?: number
+          p_confirm?: string
+          p_org: string
+          p_proposal?: string
+          p_transaction_hash?: string
+        }
+        Returns: string
+      }
       commercial_consume_approval: {
         Args: {
           p_action: string
@@ -3227,6 +3328,15 @@ export type Database = {
       commercial_role: { Args: { p_org: string }; Returns: string }
       commercial_save_record: {
         Args: { p_data: Json; p_kind: string; p_org: string }
+        Returns: string
+      }
+      commercial_set_usdc_wallet: {
+        Args: {
+          p_address: string
+          p_confirm: string
+          p_network: string
+          p_org: string
+        }
         Returns: string
       }
       commercial_storage_access: {

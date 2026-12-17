@@ -5,6 +5,7 @@ import { commercialSectionSchema, commercialRecordSchema, validateDocument, atta
 import { tenant, commercialError, saveRecord, commercialInsights } from "@/lib/server/commercial.server";
 import { activityInput } from "@/lib/core/followUp";
 import { REGISTRY } from "@/lib/core/toolRegistry";
+import { usdcReceiptInput, usdcWalletInput } from "@/lib/core/usdc";
 
 const orgInput = z.object({ org: z.string().uuid() }).strict();
 export const commercialWorkspace = createServerFn({ method: "GET" }).middleware([requireOperator])
@@ -13,7 +14,7 @@ export const commercialWorkspace = createServerFn({ method: "GET" }).middleware(
     const organizations = await context.supabase.from("organizations").select("id,name,slug").eq("active", true).order("name");
     commercialError(organizations.error);
     const org = data.org ?? organizations.data?.[0]?.id;
-    const empty = { organizations: organizations.data ?? [], org: org ?? null, role: null as string | null, people: [], companies: [], contacts: [], stages: [], opportunities: [], products: [], prices: [], proposals: [], items: [], conversations: [], notes: [], attachments: [], approvals: [], workflows: [], documents: [], events: [], grants: [], activities: [], now: Date.now() };
+    const empty = { organizations: organizations.data ?? [], org: org ?? null, role: null as string | null, people: [], companies: [], contacts: [], stages: [], opportunities: [], products: [], prices: [], proposals: [], items: [], conversations: [], notes: [], attachments: [], approvals: [], workflows: [], documents: [], events: [], grants: [], activities: [], usdcWallet: null, usdcReceipts: [], now: Date.now() };
     if (!org) return empty;
     const db = context.supabase;
     const role = await tenant(db, context.userId, org);
@@ -42,11 +43,15 @@ export const commercialWorkspace = createServerFn({ method: "GET" }).middleware(
       db.from("activities").select("id,entity_type,entity_id,kind,subject,body,due_at,completed_at,created_at").eq("organization_id",org).order("created_at",{ascending:false}).limit(200),
       db.from("agent_grants").select("id,agent_id,actions,active").eq("organization_id",org).limit(100),
     ]);
-    for (const result of [...first,...second,...third]) commercialError(result.error);
+    const fourth = await Promise.all([
+      db.from("usdc_wallets").select("organization_id,network,address,updated_at").eq("organization_id",org).maybeSingle(),
+      db.from("usdc_receipts").select("id,proposal_id,network,wallet_address,amount_micros,transaction_hash,confirmed_at").eq("organization_id",org).order("created_at",{ascending:false}).limit(200),
+    ]);
+    for (const result of [...first,...second,...third,...fourth]) commercialError(result.error);
     return { organizations: organizations.data ?? [], org, role,
       people:first[0].data ?? [], companies:first[1].data ?? [], contacts:first[2].data ?? [], stages:first[3].data ?? [], opportunities:first[4].data ?? [], products:first[5].data ?? [],
       prices:second[0].data ?? [], proposals:second[1].data ?? [], items:second[2].data ?? [], conversations:second[3].data ?? [], notes:second[4].data ?? [], attachments:second[5].data ?? [],
-      approvals:third[0].data ?? [], workflows:third[1].data ?? [], documents:third[2].data ?? [], events:third[3].data ?? [], activities:third[4].data ?? [], grants:third[5].data ?? [], now:Date.now(),
+      approvals:third[0].data ?? [], workflows:third[1].data ?? [], documents:third[2].data ?? [], events:third[3].data ?? [], activities:third[4].data ?? [], grants:third[5].data ?? [], usdcWallet:fourth[0].data ?? null, usdcReceipts:fourth[1].data ?? [], now:Date.now(),
     };
   });
 
@@ -149,6 +154,24 @@ export const exportCommercialData = createServerFn({method:"POST"}).middleware([
     }
     return {audit:auth.data,contents:JSON.stringify({exportedAt:new Date().toISOString(),organization_id:data.org,scope:"CRM, oportunidades, catálogo e propostas; sem documentos ou contatos",data:output},null,2)};
   });
+export const saveUsdcWallet = createServerFn({method:"POST"}).middleware([requireOperator])
+  .inputValidator(usdcWalletInput)
+  .handler(async({data,context})=>{
+    await tenant(context.supabase,context.userId,data.org,true);
+    const result=await context.supabase.rpc("commercial_set_usdc_wallet",{p_org:data.org,p_network:data.network,p_address:data.address,p_confirm:data.confirm});
+    commercialError(result.error);
+    return {id:result.data};
+  });
+
+export const confirmUsdcReceipt = createServerFn({method:"POST"}).middleware([requireOperator])
+  .inputValidator(usdcReceiptInput)
+  .handler(async({data,context})=>{
+    await tenant(context.supabase,context.userId,data.org,true);
+    const result=await context.supabase.rpc("commercial_confirm_usdc_receipt",{p_org:data.org,...(data.proposal?{p_proposal:data.proposal}:{}),p_amount_micros:data.amountMicros,p_transaction_hash:data.transactionHash,p_confirm:data.confirm});
+    commercialError(result.error);
+    return {id:result.data};
+  });
+
 export const saveCommercialActivity = createServerFn({method:"POST"}).middleware([requireOperator])
   .inputValidator(z.object({org:z.string().uuid(),record:activityInput}).strict())
   .handler(async({data,context})=>{

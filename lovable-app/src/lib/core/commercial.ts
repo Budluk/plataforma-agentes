@@ -4,7 +4,7 @@ const uuid = z.string().uuid();
 const name = z.string().trim().min(1).max(120);
 const text = z.string().trim().max(5000);
 const cents = z.number().int().min(0).max(1_000_000_000);
-export const commercialSectionSchema = z.enum(["overview", "crm", "pipeline", "catalog", "proposals", "service", "workflows", "privacy"]);
+export const commercialSectionSchema = z.enum(["overview", "crm", "pipeline", "catalog", "proposals", "service", "workflows", "payments", "privacy"]);
 export type CommercialSection = z.infer<typeof commercialSectionSchema>;
 export const commercialRecordSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("person"), name, email: z.union([z.string().email().max(254), z.literal("")]) }).strict(),

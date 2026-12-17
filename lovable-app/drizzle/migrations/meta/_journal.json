@@ -99,6 +99,20 @@
       "when": 1796434562880,
       "tag": "0013_commercial_invoker_write_gate",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797400347138,
+      "tag": "0014_add_manual_usdc_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797467373354,
+      "tag": "0015_harden_usdc_confirmation",
+      "breakpoints": true
     }
   ]
 }

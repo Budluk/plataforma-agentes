@@ -34,15 +34,21 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { ProfitPlanner } from "@/components/profit-planner";
+import { z } from "zod";
+import { zodValidator } from "@tanstack/zod-adapter";
 
 export const Route = createFileRoute("/_authenticated/_app/vendas")({
+  validateSearch: zodValidator(z.object({ workspace: z.string().optional() })),
   loader: ({ context }) => context.queryClient.ensureQueryData(storeCatalogQuery),
   head: () =>
     pageHead(
       "Gestão de lojas e vendas — CentralIA",
-      "Administração de lojas online em vários nichos, preparação de catálogo e carrinho, precificação e análise do funil.",
+      "Gestão de lojas, simulação de lucro com custos completos, precificação e análise do funil.",
     ),
   component: Vendas,
+  errorComponent: () => <p role="alert">Não foi possível carregar vendas. Tente atualizar a página.</p>,
+  notFoundComponent: () => <p>Área de vendas não encontrada.</p>,
 });
 
 const num = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
@@ -70,7 +76,10 @@ const example =
   "Produto: Curso\nInvestimento em anúncios: 2000 reais\nVisitantes: 5000\nCheckouts iniciados: 300\nVendas do produto principal: 80\nPreço do produto principal: 197 reais\nVendas de order bump: 20\nPreço do order bump: 47 reais\nVendas de upsell: 10\nPreço do upsell: 297 reais\nTaxa da plataforma: 5 por cento\nImposto: 6 por cento\nCusto variável por pedido: 0 reais";
 
 function Vendas() {
-  const [workspace, setWorkspace] = useState("stores");
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const workspace = ["stores","storefront","sales","profit","funnel"].includes(search.workspace??"") ? search.workspace! : "stores";
+  const setWorkspace = (value: string) => { void navigate({search:prev=>({...prev,workspace:value})}); };
   const sales = useServerFn(runSales);
   const funnel = useServerFn(runFunnel);
   const [action, setAction] = useState<"margin" | "price" | "break_even">("margin");
@@ -166,6 +175,9 @@ function Vendas() {
               <Calculator className="size-4" />
               Precificação
             </TabsTrigger>
+            <TabsTrigger value="profit" className="min-h-12 gap-2 rounded-none border-b-2 border-transparent px-0 text-sm data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none">
+              <BadgePercent className="size-4" />Lucro completo
+            </TabsTrigger>
             <TabsTrigger
               value="funnel"
               className="min-h-12 gap-2 rounded-none border-b-2 border-transparent px-0 text-sm data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"
@@ -181,6 +193,7 @@ function Vendas() {
         <TabsContent value="storefront" className="m-0">
           <ShopifyStorefront />
         </TabsContent>
+        <TabsContent value="profit" className="m-0 p-5 sm:p-8"><ProfitPlanner/><div className="mt-4"><Button asChild variant="outline"><Link to="/propostas"><FileText/>Preparar serviços com IA<ArrowRight/></Link></Button></div></TabsContent>
         <TabsContent value="sales" className="m-0">
           <div className="grid min-w-0 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <div className="min-w-0 p-5 sm:p-8">

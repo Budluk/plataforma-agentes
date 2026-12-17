@@ -1,5 +1,17 @@
 # Roadmap
 
+## Recebimento manual em USDC
+- [x] Adicionar configuração de carteira pública e rede, instruções de pagamento e confirmação manual auditada, mantendo BRL e USDC separados e sem processar pagamentos automaticamente.
+- [x] Conferir tela autenticada em computador e celular, rede não presumida e bloqueios sem organização; 104 testes passaram, permissões das tabelas e controles das funções conferidos.
+- [ ] BLOQUEADO por dados reais: verificar salvamento da carteira e confirmação manual ponta a ponta; falta organização, rede escolhida, carteira pública e transação real conferida pelo titular.
+- [ ] BLOQUEADO pelo titular: definir a rede e informar somente o endereço público da carteira; nenhuma chave privada ou frase de recuperação deve ser enviada.
+
+## Lucro de produtos e propostas de serviços
+- [x] Adicionar simulação de lucro com custos completos, tempo de trabalho, IA e alerta de prejuízo; cálculos cobertos por testes.
+- [x] Preparar pacotes de serviços com entregas, prazo e condições e botão para salvar pelas ações comerciais existentes; custos internos não aparecem no texto do cliente.
+- [x] Verificar simulação de produto (R$26,50), prejuízo, serviço (R$45,00), texto, recarga e celular de 390px sem corte lateral; 100 testes passaram e build OK.
+- [ ] BLOQUEADO por dados reais: conferir salvamento do pacote e criação de proposta para cliente. A conta não tem organização; botão bloqueado confirmado, nenhum cadastro fictício criado.
+
 ## Refinamento visual profissional
 - [x] Refinar cores, navegação, títulos e cartões dos agentes sem alterar execução ou dados.
 - [x] Conferir agentes e painel em 1280px, 743px e 390px; atalhos e menu móvel verificados, sem corte lateral ou erros de página.
@@ -38,6 +50,7 @@
 - [ ] Verify Shopify purchase end-to-end — connected store has zero products; waiting for a real product supplied by the user, without inventing or creating store data.
 - [ ] Private Shopify orders, customers and stock management — requires store-owner Admin API app authorization; native Storefront access does not expose private administration.
 - [ ] ADIADO: pedido real no CloneStudio — o titular adiou o túnel HTTPS público até ter um domínio; modo somente local permanece.
+- [x] Enviar o código atual do app para Budluk/plataforma-agentes na pasta lovable-app/ — commit b70ada4 no ramo main, 108 arquivos novos ou alterados, conferido pela API do GitHub; os 47 arquivos que só existem no repositório foram mantidos.
 - [ ] Connect automatic GitHub sync and confirm repository creation — requires the user's Git authorization in Lovable settings; agent cannot inspect that connection.
 - [x] Credits mean Lovable building credits; do not add in-app credit billing.
 

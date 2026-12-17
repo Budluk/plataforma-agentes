@@ -23,6 +23,7 @@ const NAV = [
   { to: "/funil", label: "Funil comercial", icon: Funnel },
   { to: "/catalogo", label: "Catálogo comercial", icon: Package },
   { to: "/propostas", label: "Propostas", icon: FileText },
+  { to: "/recebimentos", label: "Recebimentos USDC", icon: ShieldCheck },
   { to: "/atendimento", label: "Atendimento", icon: Headphones },
   { to: "/automacoes", label: "Automações", icon: Workflow },
   { to: "/privacidade", label: "Privacidade comercial", icon: ShieldCheck },
@@ -64,7 +65,7 @@ function AppShell() {
   const groups = [
     { label: "Visão geral", items: NAV.filter((n) => ["/painel", "/agentes"].includes(n.to)) },
     { label: "Áreas de trabalho", items: NAV.filter((n) => ["/economia", "/musica", "/vendas", "/pesquisa", "/dev", "/studio", "/conteudo", "/publicacoes", "/tendencias"].includes(n.to)) },
-    { label: "Comercial", items: NAV.filter((n) => ["/comercial", "/crm", "/funil", "/catalogo", "/propostas", "/atendimento", "/automacoes", "/privacidade"].includes(n.to)) },
+    { label: "Comercial", items: NAV.filter((n) => ["/comercial", "/crm", "/funil", "/catalogo", "/propostas", "/recebimentos", "/atendimento", "/automacoes", "/privacidade"].includes(n.to)) },
     { label: "Controle", items: NAV.filter((n) => ["/aprovacoes", "/historico", "/configuracoes"].includes(n.to)) },
   ];
   const navigation = (
